@@ -72,7 +72,8 @@ export class DynamicStorageMapper {
           (block.mount === size.mount ||
             size.mount.endsWith(`dev-disk-by-uuid-${block.uuid}`));
         const matchedByDevice =
-          block.device && size.fs.startsWith(block.device);
+          (block.device && size.fs.startsWith(block.device)) ||
+          size.fs === `/dev/${block.name}`;
         const matchedByHost = isHost && this.isRootMount(size.mount);
 
         return matchedByMount || matchedByDevice || matchedByHost;
