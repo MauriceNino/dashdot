@@ -15,6 +15,7 @@ import {
   TEST_CASE_24,
   TEST_CASE_25,
   TEST_CASE_26,
+  TEST_CASE_27,
   type TestCase,
 } from './test-cases';
 
@@ -83,6 +84,10 @@ describe('Static Info', () => {
     it('Test Case 26', () => {
       const output = mapToStorageLayout(false, ...toStorageInp(TEST_CASE_26));
       expect(output).to.deep.equal(TEST_CASE_26.layout);
+    });
+    it('Test Case 27', () => {
+      const output = mapToStorageLayout(false, ...toStorageInp(TEST_CASE_27));
+      expect(output).to.deep.equal(TEST_CASE_27.layout);
     });
   });
 });
