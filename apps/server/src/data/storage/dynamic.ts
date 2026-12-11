@@ -65,7 +65,7 @@ export class DynamicStorageMapper {
     diskSize: number,
     isHost: boolean,
   ) {
-    const sizes = this.validSizes.filter((size) =>
+    const matchedSizes = this.validSizes.filter((size) =>
       deviceBlocks.some((block) => {
         const matchedByMount =
           size.mount &&
@@ -77,6 +77,13 @@ export class DynamicStorageMapper {
 
         return matchedByMount || matchedByDevice || matchedByHost;
       }),
+    );
+    // The same device can be mounted multiple times (e.g. btrfs subvolumes or
+    // bind mounts), so only count each device once
+    const sizes = matchedSizes.filter(
+      (size, i) =>
+        !size.fs.startsWith('/dev/') ||
+        matchedSizes.findIndex(({ fs }) => fs === size.fs) === i,
     );
 
     if (sizes.length === 0) {
