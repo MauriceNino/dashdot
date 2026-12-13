@@ -1,17 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:base", ":disableDependencyDashboard"],
+  "extends": ["config:recommended", "group:monorepos", ":disableDependencyDashboard"],
   "baseBranches": ["dev"],
-  "commitMessage": "{{{commitMessagePrefix}}} {{{commitMessageAction}}} {{{commitMessageTopic}}} {{{commitMessageExtra}}} {{{commitMessageSuffix}}}",
-  "commitMessagePrefix": "chore(deps):",
-  "commitMessageAction": "upgrade",
-  "commitMessageTopic": "{{depName}}",
+  "semanticCommits": "enabled",
   "packageRules": [
     {
-      "matchUpdateTypes": ["patch", "pin", "digest"],
-      "automerge": true,
-      "automergeType": "pr",
-      "automergeStrategy": "squash"
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "non-major dependencies",
+      "commitMessageTopic": "{{{groupName}}}"
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "groupName": "major dependencies",
+      "commitMessageTopic": "{{{groupName}}}"
     }
   ]
 }
