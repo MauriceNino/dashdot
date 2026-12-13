@@ -1,4 +1,5 @@
-import type { Config, OsInfo, Transient } from '@dashdot/common';
+import type { OsInfo, Transient } from '@dashdot/common';
+import { type Config, getEnabledItems } from '@dashdot/config';
 import {
   faApple,
   faCentos,
@@ -160,7 +161,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
   const [darkMode, setDarkMode] = useSetting('darkMode');
   const [uptime, setUptime] = useState(0);
 
-  const override = config.override;
+  const override = config.os.override;
   const days = Math.floor(uptime / (24 * 60 * 60));
   const hours = Math.floor((uptime % (24 * 60 * 60)) / (60 * 60));
   const minutes = Math.floor((uptime % (60 * 60)) / 60);
@@ -184,7 +185,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
   }, [data.uptime]);
 
   const host = useMemo(() => {
-    if (config?.custom_host) return config?.custom_host;
+    if (config.os.host.custom) return config.os.host.custom;
 
     const href = window.location.href;
     const result = parseDomain(fromUrl(href));
@@ -195,7 +196,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
     } else {
       return undefined;
     }
-  }, [config?.custom_host]);
+  }, [config.os.host.custom]);
 
   const uptimeStr =
     (days ? `${days} days\n` : '') +
@@ -220,7 +221,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
   return (
     <Container>
       <ButtonsContainer>
-        {config.show_dash_version === 'icon_hover' ? (
+        {config.general.show_dash_version === 'icon_hover' ? (
           <Tooltip placement="right" title={data.dash_version}>
             {ghBtn}
           </Tooltip>
@@ -236,7 +237,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
       />
 
       <Heading>
-        {config?.show_host && host ? (
+        {config.os.host.show && host ? (
           <>
             <Appendix>dash.</Appendix>
             <ServerName>{host}</ServerName>
@@ -248,7 +249,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
 
       <StyledInfoTable
         $mobile={isMobile}
-        infos={toInfoTable(config.os_label_list, {
+        infos={toInfoTable(getEnabledItems(config.os.labels), {
           os: { label: 'OS', value: os },
           arch: { label: 'Arch', value: arch },
           up_since: { label: 'Up since', value: uptimeStr },

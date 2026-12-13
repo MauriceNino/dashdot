@@ -1,4 +1,5 @@
-import type { Config, RamInfo, RamLoad } from '@dashdot/common';
+import type { RamInfo, RamLoad } from '@dashdot/common';
+import { type Config, getEnabledItems } from '@dashdot/config';
 import { faMemory } from '@fortawesome/free-solid-svg-icons';
 import type { FC } from 'react';
 import { Tooltip, YAxis } from 'recharts';
@@ -83,20 +84,18 @@ type RamWidgetProps = {
 export const RamWidget: FC<RamWidgetProps> = ({ load, data, config }) => {
   const theme = useTheme();
   const isMobile = useIsMobile();
-  const override = config.override;
+  const override = config.ram.override;
 
   const brands = removeDuplicates(
-    override.ram_brand
-      ? [override.ram_brand]
-      : data.layout?.map((l) => l.brand),
+    override.brand ? [override.brand] : data.layout?.map((l) => l.brand),
   );
-  const size = override.ram_size ?? data.size;
+  const size = override.size ?? data.size;
   const types = removeDuplicates(
-    override.ram_type ? [override.ram_type] : data.layout?.map((l) => l.type),
+    override.type ? [override.type] : data.layout?.map((l) => l.type),
   );
   const frequencies = removeDuplicates(
-    override.ram_frequency
-      ? [override.ram_frequency]
+    override.frequency
+      ? [override.frequency]
       : data.layout?.map((l) => l.frequency).filter((c) => c && c !== 0),
   ).map((s) => `${s} MHz`);
 
@@ -104,7 +103,7 @@ export const RamWidget: FC<RamWidgetProps> = ({ load, data, config }) => {
     <HardwareInfoContainer
       color={theme.colors.ramPrimary}
       heading="Memory"
-      infos={toInfoTable(config.ram_label_list, {
+      infos={toInfoTable(getEnabledItems(config.ram.labels), {
         brand: {
           label: brands.length > 1 ? 'Brands' : 'Brand',
           value: brands.join(', '),
@@ -123,7 +122,7 @@ export const RamWidget: FC<RamWidgetProps> = ({ load, data, config }) => {
       icon={faMemory}
     >
       <RamChart
-        showPercentages={config.always_show_percentages || isMobile}
+        showPercentages={config.general.always_show_percentages || isMobile}
         load={load}
         data={data}
       />

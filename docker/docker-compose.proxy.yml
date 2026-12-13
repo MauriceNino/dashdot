@@ -11,9 +11,15 @@ services:
     restart: unless-stopped
     privileged: true
     environment:
-      - DASHDOT_ENABLE_CPU_TEMPS=true
-      - DASHDOT_SPEED_TEST_FROM_PATH=/app/speedtest_result
-      - DASHDOT_SHOW_DASH_VERSION=none
+      DASHDOT_CONFIG: |
+        general:
+          show_dash_version: none
+        cpu:
+          temps:
+            enabled: true
+        network:
+          speed_test:
+            from_path: /app/speedtest_result
     expose:
       - 3001
     volumes:

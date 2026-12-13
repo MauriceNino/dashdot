@@ -1,4 +1,3 @@
-import { inspect } from 'node:util';
 import cron from 'node-cron';
 import {
   debounceTime,
@@ -94,12 +93,7 @@ class LazyObservable<T> implements Subscribable<T> {
     this.dataFactory()
       .then((value) => {
         console.log(
-          `First measurement [${this.name}]:`,
-          inspect(value, {
-            showHidden: false,
-            depth: null,
-            colors: true,
-          }),
+          `First measurement [${this.name}]: ${JSON.stringify(value)}`,
         );
         buffer.next(value);
       })
@@ -122,66 +116,68 @@ class LazyUnsubscribe implements Unsubscribable {
 export const getDynamicServerInfo = () => {
   // if not disabled, we collect stats in the background
   // this was the default behavior until now. keeping it as is
-  const runInBackground = !CONFIG.disable_background_stats_collection;
+  const runInBackground = CONFIG.server.enable_background_stats_collection;
 
   const cpuObs = new LazyObservable(
     'CPU',
-    CONFIG.widget_list.includes('cpu'),
+    CONFIG.general.widgets.cpu,
     runInBackground,
-    CONFIG.cpu_shown_datapoints,
-    CONFIG.cpu_poll_interval,
+    CONFIG.cpu.widget.shown_datapoints,
+    CONFIG.cpu.widget.poll_interval,
     getCpuInfo.dynamic,
   );
 
   const ramObs = new LazyObservable(
     'RAM',
-    CONFIG.widget_list.includes('ram'),
+    CONFIG.general.widgets.ram,
     runInBackground,
-    CONFIG.ram_shown_datapoints,
-    CONFIG.ram_poll_interval,
+    CONFIG.ram.widget.shown_datapoints,
+    CONFIG.ram.widget.poll_interval,
     getRamInfo.dynamic,
   );
 
   const storageObs = new LazyObservable(
     'Storage',
-    CONFIG.widget_list.includes('storage'),
+    CONFIG.general.widgets.storage,
     runInBackground,
     1,
-    CONFIG.storage_poll_interval,
+    CONFIG.storage.widget.poll_interval,
     getStorageInfo.dynamic,
   );
 
   const networkObs = new LazyObservable(
     'Network',
-    CONFIG.widget_list.includes('network'),
+    CONFIG.general.widgets.network,
     runInBackground,
-    CONFIG.network_shown_datapoints,
-    CONFIG.network_poll_interval,
+    CONFIG.network.widget.shown_datapoints,
+    CONFIG.network.widget.poll_interval,
     getNetworkInfo.dynamic,
   );
 
   const gpuObs = new LazyObservable(
     'GPU',
-    CONFIG.widget_list.includes('gpu'),
+    CONFIG.general.widgets.gpu,
     runInBackground,
-    CONFIG.gpu_shown_datapoints,
-    CONFIG.gpu_poll_interval,
+    CONFIG.gpu.widget.shown_datapoints,
+    CONFIG.gpu.widget.poll_interval,
     getGpuInfo.dynamic,
   );
 
   let speedTestObs = new Observable();
 
-  if (CONFIG.widget_list.includes('network')) {
-    if (CONFIG.speed_test_interval_cron) {
+  if (CONFIG.general.widgets.network) {
+    if (CONFIG.network.speed_test.interval_cron) {
       const subject = new Subject();
 
-      cron.schedule(CONFIG.speed_test_interval_cron, async () => {
+      cron.schedule(CONFIG.network.speed_test.interval_cron, async () => {
         subject.next(await loadInfo('network', getNetworkInfo.speedTest, true));
       });
 
       speedTestObs = subject.asObservable();
     } else {
-      speedTestObs = interval(CONFIG.speed_test_interval * 60 * 1000).pipe(
+      speedTestObs = interval(
+        CONFIG.network.speed_test.interval * 60 * 1000,
+      ).pipe(
         mergeMap(
           async () => await loadInfo('network', getNetworkInfo.speedTest, true),
         ),

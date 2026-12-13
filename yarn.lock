@@ -1575,7 +1575,17 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@dashdot/common@workspace:packages/common"
   dependencies:
+    "@dashdot/config": "npm:*"
     "@dashdot/typescript-config": "npm:*"
+  languageName: unknown
+  linkType: soft
+
+"@dashdot/config@npm:*, @dashdot/config@workspace:packages/config":
+  version: 0.0.0-use.local
+  resolution: "@dashdot/config@workspace:packages/config"
+  dependencies:
+    "@dashdot/typescript-config": "npm:*"
+    typescript: "npm:5.9.3"
   languageName: unknown
   linkType: soft
 
@@ -1583,6 +1593,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@dashdot/docs@workspace:apps/docs"
   dependencies:
+    "@dashdot/config": "npm:*"
     "@orama/orama": "npm:^3.1.18"
     "@tailwindcss/postcss": "npm:^4.1.18"
     "@takumi-rs/image-response": "npm:^0.68.17"
@@ -1598,6 +1609,7 @@ __metadata:
     fumadocs-mdx: "npm:14.2.8"
     fumadocs-ui: "npm:16.6.7"
     gh-pages: "npm:6.3.0"
+    jiti: "npm:2.4.2"
     lucide-react: "npm:0.575.0"
     next: "npm:16.4.5"
     next-themes: "npm:0.4.6"
@@ -1620,6 +1632,7 @@ __metadata:
   resolution: "@dashdot/server@workspace:apps/server"
   dependencies:
     "@dashdot/common": "npm:*"
+    "@dashdot/config": "npm:*"
     "@dashdot/typescript-config": "npm:*"
     "@types/chai": "npm:5.2.3"
     "@types/compression": "npm:^1"
@@ -1646,6 +1659,7 @@ __metadata:
     ts-jest: "npm:29.4.15"
     ts-node: "npm:10.9.2"
     typescript: "npm:5.9.3"
+    yaml: "npm:2.8.2"
   languageName: unknown
   linkType: soft
 
@@ -1660,6 +1674,7 @@ __metadata:
   resolution: "@dashdot/view@workspace:apps/view"
   dependencies:
     "@dashdot/common": "npm:*"
+    "@dashdot/config": "npm:*"
     "@emotion/memoize": "npm:0.9.0"
     "@emotion/react": "npm:11.14.0"
     "@fortawesome/fontawesome-svg-core": "npm:7.3.1"
@@ -13801,7 +13816,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jiti@npm:^2.4.1":
+"jiti@npm:2.4.2, jiti@npm:^2.4.1":
   version: 2.4.2
   resolution: "jiti@npm:2.4.2"
   bin:
@@ -22536,6 +22551,15 @@ __metadata:
   version: 5.0.0
   resolution: "yallist@npm:5.0.0"
   checksum: 10/1884d272d485845ad04759a255c71775db0fac56308764b4c77ea56a20d56679fad340213054c8c9c9c26fcfd4c4b2a90df993b7e0aaf3cdb73c618d1d1a802a
+  languageName: node
+  linkType: hard
+
+"yaml@npm:2.8.2":
+  version: 2.8.2
+  resolution: "yaml@npm:2.8.2"
+  bin:
+    yaml: bin.mjs
+  checksum: 10/4eab0074da6bc5a5bffd25b9b359cf7061b771b95d1b3b571852098380db3b1b8f96e0f1f354b56cc7216aa97cea25163377ccbc33a2e9ce00316fe8d02f4539
   languageName: node
   linkType: hard
 

@@ -1,4 +1,5 @@
-import type { Config, NetworkInfo, NetworkLoad } from '@dashdot/common';
+import type { NetworkInfo, NetworkLoad } from '@dashdot/common';
+import { type Config, getEnabledItems } from '@dashdot/config';
 import { faNetworkWired } from '@fortawesome/free-solid-svg-icons';
 import type { FC } from 'react';
 import { YAxis } from 'recharts';
@@ -35,10 +36,10 @@ export const NetworkChart: FC<NetworkChartProps> = ({
 }) => {
   const theme = useTheme();
 
-  const override = config.override;
-  const speedUp = override.network_speed_up ?? data.speedUp;
-  const speedDown = override.network_speed_down ?? data.speedDown;
-  const asBytes = config.network_speed_as_bytes;
+  const override = config.network.override;
+  const speedUp = override.speed_up ?? data.speedUp;
+  const speedDown = override.speed_down ?? data.speedDown;
+  const asBytes = config.network.speed_as_bytes;
 
   const chartDataDown = load.map((load, i) => ({
     x: i,
@@ -150,15 +151,14 @@ export const NetworkWidget: FC<NetworkWidgetProps> = ({
 }) => {
   const theme = useTheme();
   const isMobile = useIsMobile();
-  const override = config.override;
+  const override = config.network.override;
 
-  const type = override.network_type ?? data.type;
-  const speedUp = override.network_speed_up ?? data.speedUp;
-  const speedDown = override.network_speed_down ?? data.speedDown;
-  const interfaceSpeed =
-    override.network_interface_speed ?? data.interfaceSpeed;
-  const publicIp = override.network_public_ip ?? data.publicIp;
-  const asBytes = config.network_speed_as_bytes;
+  const type = override.type ?? data.type;
+  const speedUp = override.speed_up ?? data.speedUp;
+  const speedDown = override.speed_down ?? data.speedDown;
+  const interfaceSpeed = override.interface_speed ?? data.interfaceSpeed;
+  const publicIp = override.public_ip ?? data.publicIp;
+  const asBytes = config.network.speed_as_bytes;
   const lastSpeedTest = new Date(data.lastSpeedTest);
   const lastSpeedTestString = `Last ran on ${lastSpeedTest.toLocaleDateString()}, at ${lastSpeedTest.toLocaleTimeString()}`;
 
@@ -166,7 +166,7 @@ export const NetworkWidget: FC<NetworkWidgetProps> = ({
     <HardwareInfoContainer
       color={theme.colors.networkPrimary}
       heading="Network"
-      infos={toInfoTable(config.network_label_list, {
+      infos={toInfoTable(getEnabledItems(config.network.labels), {
         type: { label: 'Type', value: type },
         speed_up: {
           label: 'Speed (Up)',
@@ -190,7 +190,7 @@ export const NetworkWidget: FC<NetworkWidgetProps> = ({
       icon={faNetworkWired}
     >
       <NetworkChart
-        showPercentages={config.always_show_percentages || isMobile}
+        showPercentages={config.general.always_show_percentages || isMobile}
         load={load}
         data={data}
         config={config}

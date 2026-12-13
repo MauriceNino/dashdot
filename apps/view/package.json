@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@dashdot/common": "*",
+    "@dashdot/config": "*",
     "@emotion/memoize": "0.9.0",
     "@emotion/react": "11.14.0",
     "@fortawesome/fontawesome-svg-core": "7.3.1",

@@ -3,10 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "next build",
-    "dev": "next dev -p 3002",
+    "generate": "jiti scripts/generate-config.ts",
+    "build": "yarn generate && next build",
+    "dev": "yarn generate && next dev -p 3002",
     "start": "serve out",
-    "types:check": "fumadocs-mdx && next typegen && tsc --noEmit",
+    "types:check": "yarn generate && fumadocs-mdx && next typegen && tsc --noEmit",
     "postinstall": "fumadocs-mdx",
     "deploy": "gh-pages -d out"
   },
@@ -31,6 +32,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@dashdot/config": "*",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/gh-pages": "^6",
     "@types/mdx": "^2.0.13",
@@ -38,6 +40,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "gh-pages": "6.3.0",
+    "jiti": "2.4.2",
     "postcss": "^8.5.6",
     "serve": "^14.2.5",
     "tailwindcss": "^4.1.18",

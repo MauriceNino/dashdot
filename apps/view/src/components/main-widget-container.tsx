@@ -1,4 +1,5 @@
 import type { Transient } from '@dashdot/common';
+import { getEnabledItems } from '@dashdot/config';
 import { motion, type Variants } from 'framer-motion';
 import { type FC, useEffect } from 'react';
 import SimpleBar from 'simplebar-react';
@@ -89,10 +90,10 @@ export const MainWidgetContainer: FC = () => {
   const gpuData = serverInfo?.gpu;
 
   useEffect(() => {
-    if (config?.page_title) {
-      document.title = config.page_title;
+    if (config?.general?.page_title) {
+      document.title = config.general.page_title;
     }
-  }, [config?.page_title]);
+  }, [config?.general?.page_title]);
 
   if (error) {
     return (
@@ -118,42 +119,42 @@ export const MainWidgetContainer: FC = () => {
 
   const configs = {
     os: {
-      grow: config.os_widget_grow,
-      minWidth: config.os_widget_min_width,
+      grow: config.os.widget.grow,
+      minWidth: config.os.widget.min_width,
       Widget: ServerWidget,
       data: osData,
     },
     cpu: {
-      grow: config.cpu_widget_grow,
-      minWidth: config.cpu_widget_min_width,
+      grow: config.cpu.widget.grow,
+      minWidth: config.cpu.widget.min_width,
       Widget: CpuWidget,
       data: cpuData,
       load: cpuLoad,
     },
     storage: {
-      grow: config.storage_widget_grow,
-      minWidth: config.storage_widget_min_width,
+      grow: config.storage.widget.grow,
+      minWidth: config.storage.widget.min_width,
       Widget: StorageWidget,
       data: storageData,
       load: storageLoad,
     },
     ram: {
-      grow: config.ram_widget_grow,
-      minWidth: config.ram_widget_min_width,
+      grow: config.ram.widget.grow,
+      minWidth: config.ram.widget.min_width,
       Widget: RamWidget,
       data: ramData,
       load: ramLoad,
     },
     network: {
-      grow: config.network_widget_grow,
-      minWidth: config.network_widget_min_width,
+      grow: config.network.widget.grow,
+      minWidth: config.network.widget.min_width,
       Widget: NetworkWidget,
       data: networkData,
       load: networkLoad,
     },
     gpu: {
-      grow: config.gpu_widget_grow,
-      minWidth: config.gpu_widget_min_width,
+      grow: config.gpu.widget.grow,
+      minWidth: config.gpu.widget.min_width,
       Widget: GpuWidget,
       data: gpuData,
       load: gpuLoad,
@@ -170,7 +171,7 @@ export const MainWidgetContainer: FC = () => {
           animate="animate"
           exit="exit"
         >
-          {config.widget_list.map((widget) => {
+          {getEnabledItems(config.general.widgets).map((widget) => {
             const currentConfig = configs[widget];
 
             return (
@@ -193,7 +194,7 @@ export const MainWidgetContainer: FC = () => {
           })}
         </FlexContainer>
 
-        {config.show_dash_version === 'bottom_right' && (
+        {config.general.show_dash_version === 'bottom_right' && (
           <ThemedText
             style={{
               position: 'fixed',

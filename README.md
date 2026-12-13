@@ -77,9 +77,13 @@ and are available for both AMD64 and ARM devices.
 docker container run -it \
   -p 80:3001 \
   -v /:/mnt/host:ro \
+  -v ./config:/app/config \
   --privileged \
   mauricenino/dashdot
 ```
+
+On the first start, dash. creates its config file at `./config/dashdot.yaml`,
+which you can edit to configure it.
 
 To get more information on why which flag is needed, or if you want to use other
 install options instead (`docker-compose`, or from source), have a look at the

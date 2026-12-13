@@ -11,21 +11,28 @@ tags:
 docker container run -it \
   -p 80:3001 \
   -v /:/mnt/host:ro \
+  -v ./config:/app/config \
   --privileged \
   mauricenino/dashdot
 ```
 
 ## Configuration
 
-Config options can optionally passed using the
+On the first startup, dash. creates the config file `/app/config/dashdot.yaml` with all available options
+and their default values. Mount the `/app/config` folder (see `-v ./config:/app/config` above)
+to keep that file and edit it on your host. Restart the container to apply your changes.
+
+Alternatively, config options can be passed as YAML in the `DASHDOT_CONFIG` environment variable, using the
 [`--env`](https://docs.docker.com/engine/reference/commandline/run/#set-environment-variables--e---env---env-file)
-flag.
+flag. It takes precedence over the config file (it is only applied, not written to the file).
 
 ```bash
 docker container run -it \
-  --env DASHDOT_ENABLE_CPU_TEMPS="true" \
+  --env DASHDOT_CONFIG="{cpu: {temps: {enabled: true}}}" \
   # ...
 ```
+
+See [Configuration](../configuration) for all ways to configure dash.
 
 ## GPU Support
 
@@ -35,8 +42,9 @@ GPU support is available with another image tag and a slightly different command
 docker container run -it \
   -p 80:3001 \
   -v /:/mnt/host:ro \
+  -v ./config:/app/config \
   --privileged \
   --gpus all \
-  --env DASHDOT_WIDGET_LIST="os,cpu,storage,ram,network,gpu" \
+  --env DASHDOT_CONFIG="{general: {widgets: {gpu: true}}}" \
   mauricenino/dashdot:nvidia
 ```

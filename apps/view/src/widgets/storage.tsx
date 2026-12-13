@@ -1,4 +1,5 @@
-import type { Config, StorageInfo, StorageLoad } from '@dashdot/common';
+import type { StorageInfo, StorageLoad } from '@dashdot/common';
+import { type Config, getEnabledItems } from '@dashdot/config';
 import { faHdd } from '@fortawesome/free-solid-svg-icons';
 import type { Variants } from 'framer-motion';
 import { type FC, useMemo, useState } from 'react';
@@ -32,7 +33,7 @@ const itemVariants: Variants = {
   },
 };
 
-const removeDuplicates = (arr: string[]): string => {
+const removeDuplicates = (arr: string[] = []): string => {
   const amounts: Record<string, number> = {};
   for (const el of arr) {
     if (amounts[el]) amounts[el] = amounts[el] + 1;
@@ -43,29 +44,6 @@ const removeDuplicates = (arr: string[]): string => {
     .map(([key, val]) => (val === 1 ? key : `${val}x ${key}`))
     .join(', ');
 };
-
-const useDataWithOverrides = (data: StorageInfo, config: Config): StorageInfo =>
-  useMemo(
-    () =>
-      data.map((entry) => {
-        const sizeDevice = entry.disks.find(
-          (disk) => config.override.storage_sizes[disk.device] != null,
-        )?.device;
-
-        return {
-          ...entry,
-          size: sizeDevice
-            ? config.override.storage_sizes[sizeDevice]
-            : entry.size,
-          disks: entry.disks.map((disk) => ({
-            ...disk,
-            brand: config.override.storage_brands[disk.device] ?? disk.brand,
-            type: config.override.storage_types[disk.device] ?? disk.type,
-          })),
-        };
-      }),
-    [data, config],
-  );
 
 type StorageChartProps = {
   load?: StorageLoad;
@@ -89,8 +67,7 @@ export const StorageChart: FC<StorageChartProps> = ({
 }) => {
   const theme = useTheme();
 
-  const shownData = useDataWithOverrides(data, config);
-  const layoutNoVirtual = shownData.filter((l) => !l.virtual);
+  const layoutNoVirtual = data.filter((l) => !l.virtual);
   const loadNoVirtual = load?.slice(0, layoutNoVirtual.length) ?? [];
 
   const totalSize = layoutNoVirtual.reduce((acc, s) => acc + s.size, 0);
@@ -106,11 +83,12 @@ export const StorageChart: FC<StorageChartProps> = ({
   const usageArr = useMemo(() => {
     if (!multiView) return [];
 
-    return shownData.map((d, i) => {
+    return data.map((d, i) => {
       const invalid = load?.[i] === -1;
       const used = invalid ? 0 : (load?.[i] ?? 0);
       const available = d.size - used;
-      const realPercent = used / d.size,
+      // e.g. a virtual drive whose mounts were not found
+      const realPercent = d.size > 0 ? used / d.size : 0,
         usedPercent = Math.min(realPercent, 1);
 
       return {
@@ -122,14 +100,14 @@ export const StorageChart: FC<StorageChartProps> = ({
         availablePercent: 1 - usedPercent,
       };
     });
-  }, [shownData, load, multiView]);
+  }, [data, load, multiView]);
 
   const activeUsageArr =
     index != null
       ? usageArr.slice(
-          index * config.storage_widget_items_per_page,
-          index * config.storage_widget_items_per_page +
-            config.storage_widget_items_per_page,
+          index * config.storage.widget.items_per_page,
+          index * config.storage.widget.items_per_page +
+            config.storage.widget.items_per_page,
         )
       : usageArr;
 
@@ -324,17 +302,16 @@ export const StorageWidget: FC<StorageWidgetProps> = ({
   const [page, setPage] = useState(0);
 
   const [splitView, setSplitView] = useSetting('splitStorage', false);
-  const shownData = useDataWithOverrides(data, config);
-  const canHaveSplitView = shownData.length > 1;
+  const canHaveSplitView = data.length > 1;
 
   const infos = useMemo(() => {
-    if (shownData.length > 1) {
-      const brandShown = config.storage_label_list.includes('brand');
-      const typeShown = config.storage_label_list.includes('type');
-      const sizeShown = config.storage_label_list.includes('size');
-      const raidShown = config.storage_label_list.includes('raid');
+    if (data.length > 1) {
+      const brandShown = config.storage.labels.brand;
+      const typeShown = config.storage.labels.type;
+      const sizeShown = config.storage.labels.size;
+      const raidShown = config.storage.labels.raid;
 
-      return shownData.map((s) => {
+      return data.map((s) => {
         const brand = s.virtual
           ? s.disks[0].brand
           : removeDuplicates(
@@ -365,37 +342,31 @@ export const StorageWidget: FC<StorageWidgetProps> = ({
         };
       });
     } else {
-      const brand = removeDuplicates(
-        shownData[0]?.disks?.map(({ brand }) => brand),
-      );
-      const size = shownData[0]?.size;
-      const type = removeDuplicates(
-        shownData[0]?.disks?.map(({ type }) => type),
-      );
-      const isRaid = shownData[0]?.raidLabel != null;
+      const brand = removeDuplicates(data[0]?.disks?.map(({ brand }) => brand));
+      const size = data[0]?.size;
+      const type = removeDuplicates(data[0]?.disks?.map(({ type }) => type));
+      const isRaid = data[0]?.raidLabel != null;
 
       return toInfoTable(
         isRaid
-          ? config.storage_label_list
-          : config.storage_label_list.filter((x) => x !== 'raid'),
+          ? getEnabledItems(config.storage.labels)
+          : getEnabledItems(config.storage.labels).filter((x) => x !== 'raid'),
         {
           brand: { label: 'Brand', value: brand },
           size: { label: 'Size', value: size ? bytePrettyPrint(size) : '' },
           type: { label: 'Type', value: type },
-          raid: { label: 'Raid', value: shownData[0]?.raidLabel },
+          raid: { label: 'Raid', value: data[0]?.raidLabel },
         },
       );
     }
-  }, [config.storage_label_list, shownData]);
+  }, [config.storage.labels, data]);
 
   return (
     <HardwareInfoContainer
       color={theme.colors.storagePrimary}
       heading="Storage"
       infos={infos}
-      infosPerPage={
-        shownData.length > 1 ? config.storage_widget_items_per_page : 7
-      }
+      infosPerPage={data.length > 1 ? config.storage.widget.items_per_page : 7}
       icon={faHdd}
       extraContent={
         canHaveSplitView ? (
@@ -409,7 +380,7 @@ export const StorageWidget: FC<StorageWidgetProps> = ({
       onPageChange={setPage}
     >
       <StorageChart
-        showPercentages={config.always_show_percentages || isMobile}
+        showPercentages={config.general.always_show_percentages || isMobile}
         load={load}
         index={page}
         config={config}

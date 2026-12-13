@@ -11,20 +11,6 @@ export const sumUp = <T extends Record<string, any>>(
   return arr.reduce((acc, obj) => acc + (obj[key] ?? 0), 0);
 };
 
-export const findLastIndex = <T>(
-  array: Array<T>,
-  predicate: (value: T, index: number, obj: T[]) => boolean,
-): number => {
-  let l = array.length;
-  while (l--) {
-    // biome-ignore lint/style/noNonNullAssertion: manually looping - we are sure its defined
-    if (predicate(array[l]!, l, array)) return l;
-  }
-  return -1;
-};
-
-export const isFilledLine = (s: string): boolean => /^\s*$/.test(s) === false;
-
 export const capFirst = (str: string) => {
   return str[0]?.toUpperCase() + str.slice(1);
 };

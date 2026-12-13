@@ -8,6 +8,17 @@
       "env": ["NODE_ENV"],
       "outputs": ["dist/**", "build/**", "out/**"]
     },
+    "@dashdot/docs#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": ["NODE_ENV"],
+      "outputs": [
+        "out/**",
+        "content/docs/configuration/**",
+        "!content/docs/configuration/index.mdx",
+        "public/config.schema.json"
+      ]
+    },
     "start": {
       "dependsOn": ["^build"],
       "cache": false,

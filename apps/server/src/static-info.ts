@@ -1,4 +1,3 @@
-import { inspect } from 'node:util';
 import type { HardwareInfo, ServerInfo } from '@dashdot/common';
 import { BehaviorSubject, map, type Observable } from 'rxjs';
 import * as si from 'systeminformation';
@@ -65,7 +64,7 @@ export const loadInfo = <
   >,
   append: B,
 ) => {
-  return promIf(CONFIG.widget_list.includes(info), async () => {
+  return promIf(CONFIG.general.widgets[info], async () => {
     STATIC_INFO.next({
       ...STATIC_INFO.getValue(),
       [info]: append
@@ -86,14 +85,9 @@ export const loadStaticServerInfo = async (): Promise<void> => {
   await loadInfo('network', getNetworkInfo.static, true);
   await loadInfo('gpu', getGpuInfo.static, false);
 
-  console.log(
-    'Static Server Info:',
-    inspect(getStaticServerInfo(), {
-      showHidden: false,
-      depth: null,
-      colors: true,
-    }),
-  );
+  // Without the config, as it is the content of the config file
+  const { config: _, ...info } = getStaticServerInfo();
+  console.log(`Static Server Info: ${JSON.stringify(info)}`);
 };
 
 export const getStaticServerInfo = (): ServerInfo => {

@@ -121,10 +121,10 @@ export default {
     let result: Partial<NetworkInfo>;
     const startMsSinceEpoch = Date.now().valueOf();
 
-    if (CONFIG.speed_test_from_path) {
+    if (CONFIG.network.speed_test.from_path) {
       usedRunner = 'file';
       const json = JSON.parse(
-        fs.readFileSync(CONFIG.speed_test_from_path, 'utf-8'),
+        fs.readFileSync(CONFIG.network.speed_test.from_path, 'utf-8'),
       );
 
       const unit = json.unit ?? 'bit';
@@ -137,11 +137,12 @@ export default {
       result = {
         speedDown: json.speedDown * (unit === 'bit' ? 1 : 8),
         speedUp: json.speedUp * (unit === 'bit' ? 1 : 8),
-        publicIp: CONFIG.network_label_list.includes('public_ip')
-          ? json.publicIp
-          : undefined,
+        publicIp: CONFIG.network.labels.public_ip ? json.publicIp : undefined,
       };
-    } else if (CONFIG.accept_ookla_eula && (await commandExists('speedtest'))) {
+    } else if (
+      CONFIG.network.speed_test.accept_ookla_eula &&
+      (await commandExists('speedtest'))
+    ) {
       usedRunner = 'ookla';
       const { stdout } = await exec(
         'speedtest --accept-license --accept-gdpr -f json',
@@ -151,7 +152,7 @@ export default {
       result = {
         speedDown: json.download.bandwidth * 8,
         speedUp: json.upload.bandwidth * 8,
-        publicIp: CONFIG.network_label_list.includes('public_ip')
+        publicIp: CONFIG.network.labels.public_ip
           ? json.interface.externalIp
           : undefined,
       };
@@ -163,9 +164,7 @@ export default {
       result = {
         speedDown: json.download,
         speedUp: json.upload,
-        publicIp: CONFIG.network_label_list.includes('public_ip')
-          ? json.client.ip
-          : undefined,
+        publicIp: CONFIG.network.labels.public_ip ? json.client.ip : undefined,
       };
     } else {
       throw new Error(dedent`
@@ -174,7 +173,7 @@ export default {
         - speedtest-cli: https://github.com/sivel/speedtest-cli
 
         Or alternatively, provide a local file with speedtest results,
-        using DASHDOT_SPEEDTEST_FROM_PATH.
+        using the network.speed_test.from_path option.
   
         For more help on how to setup dashdot, look here:
         https://getdashdot.com/docs/installation/from-source
@@ -182,7 +181,9 @@ export default {
     }
 
     if (printResult) {
-      console.log(`Speed-test completed successfully [${usedRunner}]`, result);
+      console.log(
+        `Speed-test completed successfully [${usedRunner}]: ${JSON.stringify(result)}`,
+      );
     }
 
     result.lastSpeedTest = startMsSinceEpoch;

@@ -17,7 +17,7 @@ export default {
 
     let temps: si.Systeminformation.CpuTemperatureData['cores'] = [];
     let mainTemp = 0;
-    if (CONFIG.enable_cpu_temps) {
+    if (CONFIG.cpu.temps.enabled) {
       const cpuTemp = await si.cpuTemperature();
       const threadsPerCore = (cpu.threads - cpu.ecores) / cpu.pcores;
       temps = cpuTemp.cores.flatMap((temp, i) =>
