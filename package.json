@@ -18,7 +18,7 @@
   ],
   "scripts": {
     "start": "cross-env NODE_ENV=production yarn workspace @dashdot/server start",
-    "cli": "node apps/cli/dist/index.js",
+    "cli": "node apps/cli/dist/index.mjs",
     "build": "turbo run build",
     "build:prod": "cross-env NODE_ENV=production turbo run build --filter=@dashdot/view --filter=@dashdot/server --filter=@dashdot/cli",
     "dev": "turbo run dev",

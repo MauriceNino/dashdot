@@ -8,7 +8,7 @@ const newPackageJson = {
   packageManager: packageJson.packageManager,
   main: packageJson.main,
   scripts: {
-    cli: 'node cli/dist/index.js',
+    cli: 'node cli/dist/index.mjs',
   },
 };
 

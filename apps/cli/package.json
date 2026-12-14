@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=node --outfile=dist/index.js --sourcemap",
+    "build": "node build.mjs",
     "types:check": "tsc --noEmit"
   },
   "dependencies": {
