@@ -4,6 +4,7 @@ import {
   DynamicStorageMapper,
   getSizesForMounts,
 } from '../src/data/storage/dynamic';
+import { LazyObservable } from '../src/dynamic-info';
 import { isDeviceOrPartition } from '../src/utils';
 import {
   TEST_CASE_14,
@@ -222,6 +223,42 @@ describe('Dynamic Info', () => {
       expect(mountsOf(getSizesForMounts(true, sizes, ['d:']))).to.deep.equal([
         'D:',
       ]);
+    });
+  });
+
+  describe('LazyObservable', () => {
+    const create = (enabled: boolean, runInBackground: boolean) => {
+      let calls = 0;
+      const obs = new LazyObservable(
+        'Test',
+        enabled,
+        runInBackground,
+        1,
+        3_600_000,
+        async () => {
+          calls++;
+          return calls;
+        },
+      );
+      return { obs, calls: () => calls };
+    };
+
+    it('does not poll a disabled widget in the background', () => {
+      const { calls } = create(false, true);
+      expect(calls()).to.equal(0);
+    });
+
+    it('does not poll a disabled widget on subscribe', () => {
+      const { obs, calls } = create(false, false);
+      obs.subscribe(() => {}).unsubscribe();
+      expect(calls()).to.equal(0);
+    });
+
+    it('polls an enabled widget once subscribed', () => {
+      const { obs, calls } = create(true, false);
+      expect(calls()).to.equal(0);
+      obs.subscribe(() => {}).unsubscribe();
+      expect(calls()).to.equal(1);
     });
   });
 
