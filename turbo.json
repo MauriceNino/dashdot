@@ -32,7 +32,8 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["DASHDOT_*"]
     },
     "deploy": {
       "dependsOn": ["build"],
