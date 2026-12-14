@@ -1,4 +1,4 @@
-import type { NetworkInfo, NetworkLoad } from '@dashdot/common';
+import type { NetworkInfo } from '@dashdot/common';
 import { type Config, getEnabledItems } from '@dashdot/config';
 import { faNetworkWired } from '@fortawesome/free-solid-svg-icons';
 import type { FC } from 'react';
@@ -10,13 +10,13 @@ import {
 } from '../components/chart-container';
 import { HardwareInfoContainer } from '../components/hardware-info-container';
 import { useIsMobile } from '../services/mobile';
+import { useNetworkLoad } from '../services/page-data';
 import { useTheme } from '../theme/theme-provider';
 import { bpsPrettyPrint } from '../utils/calculations';
 import { toInfoTable } from '../utils/format';
 import type { ChartVal } from '../utils/types';
 
 type NetworkChartProps = {
-  load: NetworkLoad[];
   data: NetworkInfo;
   config: Config;
   showPercentages: boolean;
@@ -26,7 +26,6 @@ type NetworkChartProps = {
 };
 
 export const NetworkChart: FC<NetworkChartProps> = ({
-  load,
   data,
   config,
   showPercentages,
@@ -34,6 +33,7 @@ export const NetworkChart: FC<NetworkChartProps> = ({
   textSize,
   filter,
 }) => {
+  const load = useNetworkLoad();
   const theme = useTheme();
 
   const override = config.network.override;
@@ -139,16 +139,11 @@ export const NetworkChart: FC<NetworkChartProps> = ({
 };
 
 type NetworkWidgetProps = {
-  load: NetworkLoad[];
   data: NetworkInfo;
   config: Config;
 };
 
-export const NetworkWidget: FC<NetworkWidgetProps> = ({
-  load,
-  data,
-  config,
-}) => {
+export const NetworkWidget: FC<NetworkWidgetProps> = ({ data, config }) => {
   const theme = useTheme();
   const isMobile = useIsMobile();
   const override = config.network.override;
@@ -191,7 +186,6 @@ export const NetworkWidget: FC<NetworkWidgetProps> = ({
     >
       <NetworkChart
         showPercentages={config.general.always_show_percentages || isMobile}
-        load={load}
         data={data}
         config={config}
       />

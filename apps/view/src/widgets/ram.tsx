@@ -1,4 +1,4 @@
-import type { RamInfo, RamLoad } from '@dashdot/common';
+import type { RamInfo } from '@dashdot/common';
 import { type Config, getEnabledItems } from '@dashdot/config';
 import { faMemory } from '@fortawesome/free-solid-svg-icons';
 import type { FC } from 'react';
@@ -10,6 +10,7 @@ import {
 } from '../components/chart-container';
 import { HardwareInfoContainer } from '../components/hardware-info-container';
 import { useIsMobile } from '../services/mobile';
+import { useRamLoad } from '../services/page-data';
 import { useTheme } from '../theme/theme-provider';
 import { removeDuplicates } from '../utils/array-utils';
 import { bytePrettyPrint } from '../utils/calculations';
@@ -17,7 +18,6 @@ import { toInfoTable } from '../utils/format';
 import type { ChartVal } from '../utils/types';
 
 export type RamChartProps = {
-  load: RamLoad[];
   data: RamInfo;
   showPercentages: boolean;
   textOffset?: string;
@@ -25,12 +25,12 @@ export type RamChartProps = {
 };
 
 export const RamChart: FC<RamChartProps> = ({
-  load,
   data,
   showPercentages,
   textOffset,
   textSize,
 }) => {
+  const load = useRamLoad();
   const theme = useTheme();
 
   const chartData = load.map((load, i) => ({
@@ -68,12 +68,11 @@ export const RamChart: FC<RamChartProps> = ({
 };
 
 type RamWidgetProps = {
-  load: RamLoad[];
   data: RamInfo;
   config: Config;
 };
 
-export const RamWidget: FC<RamWidgetProps> = ({ load, data, config }) => {
+export const RamWidget: FC<RamWidgetProps> = ({ data, config }) => {
   const theme = useTheme();
   const isMobile = useIsMobile();
   const override = config.ram.override;
@@ -115,7 +114,6 @@ export const RamWidget: FC<RamWidgetProps> = ({ load, data, config }) => {
     >
       <RamChart
         showPercentages={config.general.always_show_percentages || isMobile}
-        load={load}
         data={data}
       />
     </HardwareInfoContainer>

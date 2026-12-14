@@ -1,4 +1,4 @@
-import type { StorageInfo, StorageLoad } from '@dashdot/common';
+import type { StorageInfo } from '@dashdot/common';
 import { type Config, getEnabledItems } from '@dashdot/config';
 import { faHdd } from '@fortawesome/free-solid-svg-icons';
 import type { Variants } from 'framer-motion';
@@ -17,6 +17,7 @@ import { HardwareInfoContainer } from '../components/hardware-info-container';
 import { ThemedText } from '../components/text';
 import { WidgetSwitch } from '../components/widget-switch';
 import { useIsMobile } from '../services/mobile';
+import { useStorageLoad } from '../services/page-data';
 import { useSetting } from '../services/settings';
 import { useTheme } from '../theme/theme-provider';
 import { bytePrettyPrint } from '../utils/calculations';
@@ -46,7 +47,6 @@ const removeDuplicates = (arr: string[] = []): string => {
 };
 
 type StorageChartProps = {
-  load?: StorageLoad;
   index?: number;
   data: StorageInfo;
   config: Config;
@@ -56,7 +56,6 @@ type StorageChartProps = {
   textSize?: string;
 };
 export const StorageChart: FC<StorageChartProps> = ({
-  load,
   index,
   data,
   config,
@@ -65,6 +64,7 @@ export const StorageChart: FC<StorageChartProps> = ({
   textOffset,
   textSize,
 }) => {
+  const load = useStorageLoad();
   const theme = useTheme();
 
   const layoutNoVirtual = data.filter((l) => !l.virtual);
@@ -287,16 +287,11 @@ export const StorageChart: FC<StorageChartProps> = ({
 };
 
 type StorageWidgetProps = {
-  load?: StorageLoad;
   data: StorageInfo;
   config: Config;
 };
 
-export const StorageWidget: FC<StorageWidgetProps> = ({
-  load,
-  data,
-  config,
-}) => {
+export const StorageWidget: FC<StorageWidgetProps> = ({ data, config }) => {
   const theme = useTheme();
   const isMobile = useIsMobile();
   const [page, setPage] = useState(0);
@@ -381,7 +376,6 @@ export const StorageWidget: FC<StorageWidgetProps> = ({
     >
       <StorageChart
         showPercentages={config.general.always_show_percentages || isMobile}
-        load={load}
         index={page}
         config={config}
         data={data}

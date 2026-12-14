@@ -1,4 +1,4 @@
-import type { CpuInfo, CpuLoad } from '@dashdot/common';
+import type { CpuInfo } from '@dashdot/common';
 import { type Config, getEnabledItems } from '@dashdot/config';
 import { faMicrochip } from '@fortawesome/free-solid-svg-icons';
 import type { Variants } from 'framer-motion';
@@ -12,6 +12,7 @@ import {
 import { HardwareInfoContainer } from '../components/hardware-info-container';
 import { WidgetSwitch } from '../components/widget-switch';
 import { useIsMobile } from '../services/mobile';
+import { useCpuLoad } from '../services/page-data';
 import { useSetting } from '../services/settings';
 import { useTheme } from '../theme/theme-provider';
 import { celsiusToFahrenheit } from '../utils/calculations';
@@ -51,7 +52,6 @@ const getColumnsForCores = (cores: number): number => {
 };
 
 type CpuChartProps = {
-  load: CpuLoad[];
   config: Config;
   multiView: boolean;
   showPercentages: boolean;
@@ -59,13 +59,13 @@ type CpuChartProps = {
   textSize?: string;
 };
 export const CpuChart: FC<CpuChartProps> = ({
-  load,
   config,
   multiView,
   showPercentages,
   textOffset,
   textSize,
 }) => {
+  const load = useCpuLoad();
   const theme = useTheme();
 
   const latestLoad = load.at(-1) ?? [];
@@ -186,12 +186,11 @@ export const CpuChart: FC<CpuChartProps> = ({
 };
 
 type CpuWidgetProps = {
-  load: CpuLoad[];
   data: CpuInfo;
   config: Config;
 };
 
-export const CpuWidget: FC<CpuWidgetProps> = ({ load, data, config }) => {
+export const CpuWidget: FC<CpuWidgetProps> = ({ data, config }) => {
   const theme = useTheme();
   const isMobile = useIsMobile();
   const override = config.cpu.override;
@@ -242,7 +241,6 @@ export const CpuWidget: FC<CpuWidgetProps> = ({ load, data, config }) => {
         showPercentages={config.general.always_show_percentages || isMobile}
         multiView={showMultiCore}
         config={config}
-        load={load}
       />
     </HardwareInfoContainer>
   );

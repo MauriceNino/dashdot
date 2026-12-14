@@ -50,17 +50,7 @@ const getFlexClasses = (isMobile: boolean) =>
 export const MainWidgetContainer: FC = () => {
   const isMobile = useIsMobile();
 
-  const {
-    pageLoaded,
-    error,
-    serverInfo,
-    config,
-    cpuLoad,
-    storageLoad,
-    ramLoad,
-    networkLoad,
-    gpuLoad,
-  } = usePageData();
+  const { pageLoaded, error, serverInfo, config } = usePageData();
 
   const osData = serverInfo?.os;
   const cpuData = serverInfo?.cpu;
@@ -112,35 +102,30 @@ export const MainWidgetContainer: FC = () => {
       minWidth: config.cpu.widget.min_width,
       Widget: CpuWidget,
       data: cpuData,
-      load: cpuLoad,
     },
     storage: {
       grow: config.storage.widget.grow,
       minWidth: config.storage.widget.min_width,
       Widget: StorageWidget,
       data: storageData,
-      load: storageLoad,
     },
     ram: {
       grow: config.ram.widget.grow,
       minWidth: config.ram.widget.min_width,
       Widget: RamWidget,
       data: ramData,
-      load: ramLoad,
     },
     network: {
       grow: config.network.widget.grow,
       minWidth: config.network.widget.min_width,
       Widget: NetworkWidget,
       data: networkData,
-      load: networkLoad,
     },
     gpu: {
       grow: config.gpu.widget.grow,
       minWidth: config.gpu.widget.min_width,
       Widget: GpuWidget,
       data: gpuData,
-      load: gpuLoad,
     },
   };
 
@@ -168,8 +153,6 @@ export const MainWidgetContainer: FC = () => {
                 <currentConfig.Widget
                   // @ts-expect-error
                   data={currentConfig.data}
-                  // @ts-expect-error
-                  load={currentConfig.load}
                   config={config}
                 />
               </GlassPane>

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { App } from './App';
+import { PageDataProvider } from './services/page-data';
 import './index.css';
 
 const root = ReactDOM.createRoot(
@@ -8,6 +9,8 @@ const root = ReactDOM.createRoot(
 );
 root.render(
   <StrictMode>
-    <App />
+    <PageDataProvider>
+      <App />
+    </PageDataProvider>
   </StrictMode>,
 );

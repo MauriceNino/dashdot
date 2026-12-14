@@ -24,17 +24,7 @@ type GraphMap = {
 };
 
 export const SingleWidgetChart: FC = () => {
-  const {
-    pageLoaded,
-    error,
-    serverInfo,
-    config,
-    cpuLoad,
-    storageLoad,
-    ramLoad,
-    networkLoad,
-    gpuLoad,
-  } = usePageData();
+  const { pageLoaded, error, serverInfo, config } = usePageData();
   const query = useQuery();
 
   if (error) {
@@ -47,7 +37,6 @@ export const SingleWidgetChart: FC = () => {
     cpu: {
       Component: CpuChart,
       props: {
-        load: cpuLoad,
         config: config,
         multiView: query.multiView ?? false,
       },
@@ -55,7 +44,6 @@ export const SingleWidgetChart: FC = () => {
     storage: {
       Component: StorageChart,
       props: {
-        load: storageLoad,
         data: serverInfo.storage,
         config: config,
         multiView: query.multiView ?? false,
@@ -64,14 +52,12 @@ export const SingleWidgetChart: FC = () => {
     ram: {
       Component: RamChart,
       props: {
-        load: ramLoad,
         data: serverInfo?.ram,
       },
     },
     network: {
       Component: NetworkChart,
       props: {
-        load: networkLoad,
         data: serverInfo.network,
         config: config,
         filter: query.filter,
@@ -80,7 +66,6 @@ export const SingleWidgetChart: FC = () => {
     gpu: {
       Component: GpuChart,
       props: {
-        load: gpuLoad,
         index: 0,
         filter: query.filter,
       },

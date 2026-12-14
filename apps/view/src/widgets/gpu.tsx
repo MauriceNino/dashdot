@@ -1,4 +1,4 @@
-import type { GpuInfo, GpuLoad } from '@dashdot/common';
+import type { GpuInfo } from '@dashdot/common';
 import { type Config, getEnabledItems } from '@dashdot/config';
 import { faDesktop } from '@fortawesome/free-solid-svg-icons';
 import { type FC, useMemo, useState } from 'react';
@@ -10,13 +10,13 @@ import {
 } from '../components/chart-container';
 import { HardwareInfoContainer } from '../components/hardware-info-container';
 import { useIsMobile } from '../services/mobile';
+import { useGpuLoad } from '../services/page-data';
 import { useTheme } from '../theme/theme-provider';
 import { bytePrettyPrint } from '../utils/calculations';
 import { toInfoTable } from '../utils/format';
 import type { ChartVal } from '../utils/types';
 
 type GpuChartProps = {
-  load: GpuLoad[];
   index: number;
   showPercentages: boolean;
   textOffset?: string;
@@ -25,13 +25,13 @@ type GpuChartProps = {
 };
 
 export const GpuChart: FC<GpuChartProps> = ({
-  load,
   index,
   showPercentages,
   textOffset,
   textSize,
   filter,
 }) => {
+  const load = useGpuLoad();
   const theme = useTheme();
 
   const chartDataLoad = load.map((load, i) => ({
@@ -103,12 +103,11 @@ export const GpuChart: FC<GpuChartProps> = ({
 };
 
 type GpuWidgetProps = {
-  load: GpuLoad[];
   data: GpuInfo;
   config: Config;
 };
 
-export const GpuWidget: FC<GpuWidgetProps> = ({ load, data, config }) => {
+export const GpuWidget: FC<GpuWidgetProps> = ({ data, config }) => {
   const theme = useTheme();
   const isMobile = useIsMobile();
   const [page, setPage] = useState(0);
@@ -139,7 +138,6 @@ export const GpuWidget: FC<GpuWidgetProps> = ({ load, data, config }) => {
     >
       <GpuChart
         showPercentages={config.general.always_show_percentages || isMobile}
-        load={load}
         index={page}
       />
     </HardwareInfoContainer>
