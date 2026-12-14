@@ -1,6 +1,10 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "group:monorepos", ":disableDependencyDashboard"],
+  "extends": [
+    "config:recommended",
+    "group:monorepos",
+    ":disableDependencyDashboard"
+  ],
   "baseBranches": ["dev"],
   "semanticCommits": "enabled",
   "packageRules": [
