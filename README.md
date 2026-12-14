@@ -57,7 +57,7 @@ In case you want to financially support this project, you can visit my
 
 | Dark-Mode                                                                                    | Light-Mode                                                                                     |
 | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| <img src="apps/docs/static/img/screenshot_darkmode.png" alt="Screenshot of the dark-mode" /> | <img src="apps/docs/static/img/screenshot_lightmode.png" alt="Screenshot of the light-mode" /> |
+| <img src="apps/docs/public/img/screenshot_darkmode.png" alt="Screenshot of the dark-mode" /> | <img src="apps/docs/public/img/screenshot_lightmode.png" alt="Screenshot of the light-mode" /> |
 
 <!-- markdownlint-enable -->
 
