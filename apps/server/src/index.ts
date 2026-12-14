@@ -16,7 +16,6 @@ import { getDynamicServerInfo } from './dynamic-info';
 import {
   setupHostSpecific,
   setupNetworking,
-  setupOsVersion,
   tearDownHostSpecific,
 } from './setup';
 import {
@@ -94,7 +93,6 @@ server.listen(CONFIG.server.port, async () => {
 
   await setupHostSpecific();
   await setupNetworking();
-  await setupOsVersion();
   await loadStaticServerInfo();
   const obs = getDynamicServerInfo();
 

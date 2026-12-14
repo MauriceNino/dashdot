@@ -1,22 +1,72 @@
 import { exec } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import type { OsInfo } from '@dashdot/common';
 import * as si from 'systeminformation';
-import { refreshHostOsRelease } from '../utils';
+import { RUNTIME } from '../config';
+import { resolveHostPath } from '../utils';
 
 const execp = promisify(exec);
 
+const parseOsRelease = (content: string): Record<string, string> =>
+  Object.fromEntries(
+    content
+      .split('\n')
+      .filter((line) => line.includes('='))
+      .map((line) => {
+        const index = line.indexOf('=');
+        const key = line.slice(0, index).trim();
+        const value = line.slice(index + 1).trim();
+        return [key, value.replace(/^["']|["']$/g, '')];
+      }),
+  );
+
+const readHostOsRelease = async (): Promise<Record<string, string>> => {
+  for (const file of ['/etc/os-release', '/usr/lib/os-release']) {
+    try {
+      return parseOsRelease(
+        await readFile(await resolveHostPath(file), 'utf8'),
+      );
+    } catch {
+      // Try the next file
+    }
+  }
+  throw new Error('No os-release file found on the host');
+};
+
+// systeminformation reads the OS files of the container, so in Docker the
+// values that describe the distribution are read from the host instead.
+// Mirrors how systeminformation derives them from os-release.
+const getHostOsInfo = async (): Promise<
+  Pick<si.Systeminformation.OsData, 'distro' | 'release' | 'build'>
+> => {
+  const osRelease = await readHostOsRelease();
+  const distro = osRelease.NAME || 'unknown';
+
+  // e.g. "24.04.1 LTS (Noble Numbat)" -> "24.04.1 LTS"
+  const version = osRelease.PRETTY_NAME?.startsWith(`${distro} `)
+    ? osRelease.PRETTY_NAME.slice(distro.length + 1)
+    : osRelease.VERSION || '';
+  const release = version.replace(/\(.*$/, '').trim();
+
+  return {
+    distro,
+    release: release || osRelease.VERSION_ID || 'unknown',
+    build: osRelease.BUILD_ID || '',
+  };
+};
+
 export default {
   static: async (): Promise<OsInfo> => {
-    try {
-      await refreshHostOsRelease();
-    } catch (err) {
-      console.warn(
-        'Cannot refresh /etc/os-release (os results may be outdated):',
-        err,
-      );
-    }
     const osInfo = await si.osInfo();
+
+    if (RUNTIME.running_in_docker) {
+      try {
+        Object.assign(osInfo, await getHostOsInfo());
+      } catch (err) {
+        console.warn('Cannot read the OS info of the host:', err);
+      }
+    }
 
     const buildInfo = JSON.parse(
       (await execp('cat version.json')

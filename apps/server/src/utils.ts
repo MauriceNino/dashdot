@@ -1,5 +1,4 @@
-import * as fs from 'node:fs';
-import { lstat, readlink, rm, symlink } from 'node:fs/promises';
+import { lstat, readlink } from 'node:fs/promises';
 import os from 'node:os';
 import path, { join } from 'node:path';
 import { RUNTIME } from './config';
@@ -43,91 +42,28 @@ export const isDeviceOrPartition = (name: string, device: string): boolean => {
 };
 
 /**
- * Recursively resolve `p`.
- *  - Rewrites absolute hops so they stay inside HOST_PREFIX.
- *  - Detects loops.
- *  - Stops after hitting a real file or exceeding `maxDepth`.
- *
- * @throws {Error} if a loop is detected or the chain is too deep.
+ * Converts a path on the host to the matching path inside of `/mnt/host`,
+ * following symlinks so that absolute link targets also stay inside of it.
  */
-export const resolveSymlink = async (
-  p: string,
-  seen = new Set<string>(),
-  maxDepth = 32,
-): Promise<string> => {
-  p = path.resolve(p);
+export const resolveHostPath = async (hostPath: string): Promise<string> => {
+  const parts = hostPath.split('/').filter(Boolean);
+  let resolved = '/';
+  let hops = 0;
 
-  if (seen.has(p)) {
-    throw new Error(`Symlink loop detected at ${p}`);
-  }
-  if (seen.size >= maxDepth) {
-    throw new Error(
-      `Symlink chain longer than ${maxDepth}: ${[...seen, p].join(' → ')}`,
-    );
-  }
-  seen.add(p);
+  while (parts.length > 0) {
+    const next = path.posix.join(resolved, parts.shift() as string);
 
-  let stat: fs.Stats;
-  try {
-    stat = await lstat(p);
-  } catch (err) {
-    const parts: string[] = [];
-    let probe = p;
-    while (probe !== '/') {
-      const parent = path.dirname(probe);
-      parts.unshift(path.basename(probe));
-      if (parent === probe) throw err;
-      probe = parent;
-      try {
-        stat = await lstat(probe);
-        break;
-      } catch (_e) {
-        // Intentionally ignore errors while probing parent directories
-      }
+    if (!(await lstat(fromHost(next))).isSymbolicLink()) {
+      resolved = next;
+      continue;
     }
 
-    //@ts-expect-error
-    if (!stat.isSymbolicLink()) {
-      throw new Error(`lstat failed for ${p}: ${(err as Error).message}`);
-    }
+    if (++hops > 40) throw new Error(`Too many symlinks in ${hostPath}`);
 
-    const resolved = await resolveSymlink(probe, seen, maxDepth);
-    return resolveSymlink(join(resolved, ...parts), seen, maxDepth);
+    const target = await readlink(fromHost(next));
+    if (path.posix.isAbsolute(target)) resolved = '/';
+    parts.unshift(...target.split('/').filter(Boolean));
   }
 
-  if (!stat.isSymbolicLink()) {
-    return p;
-  }
-
-  let target = await readlink(p);
-  if (!path.isAbsolute(target)) {
-    target = path.resolve(path.dirname(p), target);
-  }
-
-  target = fromHost(target);
-
-  return resolveSymlink(target, seen, maxDepth);
-};
-
-const LOCAL_OS_PATHS = ['/etc/os-release', '/usr/lib/os-release'];
-const HOST_OS_CANDIDATES = [
-  '/mnt/host/etc/os-release',
-  '/mnt/host/usr/lib/os-release',
-];
-
-export const refreshHostOsRelease = async (): Promise<void> => {
-  if (!RUNTIME.running_in_docker) return;
-
-  const hostPath = HOST_OS_CANDIDATES.find((p) => fs.lstatSync(p));
-  if (!hostPath) return;
-
-  const realFile = await resolveSymlink(hostPath);
-
-  for (const local of LOCAL_OS_PATHS) {
-    if (fs.existsSync(local)) {
-      // Recurse in case os-release is a directory for some reason
-      await rm(local, { recursive: true, force: true });
-      await symlink(realFile, local, 'file');
-    }
-  }
+  return fromHost(resolved);
 };

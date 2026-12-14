@@ -3,11 +3,7 @@ import * as fs from 'node:fs';
 import { promisify } from 'node:util';
 import * as si from 'systeminformation';
 import { CONFIG, RUNTIME } from './config';
-import {
-  PLATFORM_IS_WINDOWS,
-  refreshHostOsRelease,
-  resolveSymlink,
-} from './utils';
+import { PLATFORM_IS_WINDOWS } from './utils';
 
 const exec = promisify(exaca);
 
@@ -87,44 +83,6 @@ export const setupNetworking = async () => {
 
   if (!NET_INTERFACE_PATH) {
     console.log('Using default network interface with no modifications');
-  }
-};
-
-const LOCAL_OS_PATHS = ['/etc/os-release', '/usr/lib/os-release'];
-const MNT_OS_PATH_CANDIDATES = [
-  '/mnt/host/etc/os-release',
-  '/mnt/host/usr/lib/os-release',
-];
-
-export const setupOsVersion = async () => {
-  try {
-    if (RUNTIME.running_in_docker) {
-      const hostPath = MNT_OS_PATH_CANDIDATES.find((p) => fs.lstatSync(p));
-
-      if (hostPath) {
-        await refreshHostOsRelease();
-
-        const realFile = await resolveSymlink(hostPath);
-        const arrow = hostPath === realFile ? '' : ` → "${realFile}"`;
-
-        console.log(
-          `Bound "${hostPath}"${arrow} to ${LOCAL_OS_PATHS.filter((p) =>
-            fs.existsSync(p),
-          )
-            .map((p) => `"${p}"`)
-            .join(' and ')}`,
-        );
-        return;
-      }
-    }
-  } catch (e) {
-    console.warn(e);
-  } finally {
-    console.log(
-      `Using os-release from ${LOCAL_OS_PATHS.filter((p) => fs.existsSync(p))
-        .map((p) => `"${p}"`)
-        .join(' or ')}`,
-    );
   }
 };
 
