@@ -58,9 +58,5 @@ const darkTheme: Theme = {
   },
 };
 
-export { lightTheme, darkTheme };
-
-declare module 'styled-components' {
-  // eslint-disable-next-line @typescript-eslint/no-empty-interface
-  export interface DefaultTheme extends Theme {}
-}
+export type { Theme };
+export { darkTheme, lightTheme };

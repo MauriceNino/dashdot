@@ -1,0 +1,17 @@
+{
+  "name": "@dashdot/config",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "types:check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@dashdot/typescript-config": "*",
+    "typescript": "5.9.3"
+  }
+}

@@ -2,7 +2,7 @@ import { exec as exaca } from 'node:child_process';
 import * as fs from 'node:fs';
 import { promisify } from 'node:util';
 import * as si from 'systeminformation';
-import { CONFIG } from './config';
+import { CONFIG, RUNTIME } from './config';
 import {
   PLATFORM_IS_WINDOWS,
   refreshHostOsRelease,
@@ -11,7 +11,7 @@ import {
 
 const exec = promisify(exaca);
 
-const NET_PATH = CONFIG.running_in_docker
+const NET_PATH = RUNTIME.running_in_docker
   ? '/mnt/host/sys/class/net/'
   : '/sys/class/net/';
 const NET_PATH_INTERNAL = '/internal_mnt/host_sys/class/net/';
@@ -20,13 +20,13 @@ const NS_NET = '/mnt/host/proc/1/ns/net';
 export let NET_INTERFACE_PATH: string;
 
 const getDefaultIface = async (): Promise<string | undefined> => {
-  if (CONFIG.use_network_interface != null) {
-    return CONFIG.use_network_interface;
+  if (CONFIG.network.use_interface != null) {
+    return CONFIG.network.use_interface;
   }
 
   try {
     let ifaceStr: string;
-    if (CONFIG.running_in_docker) {
+    if (RUNTIME.running_in_docker) {
       const { stdout } = await exec(
         `nsenter --net=${NS_NET} route | grep default | awk '{print $8}'`,
       );
@@ -57,7 +57,7 @@ const setupIfacePath = async (defaultIface: string) => {
   if (fs.existsSync(`${NET_PATH}${defaultIface}`)) {
     NET_INTERFACE_PATH = `${NET_PATH}${defaultIface}`;
     console.log(`Using default network interface "${defaultIface}"`);
-  } else if (CONFIG.running_in_docker) {
+  } else if (RUNTIME.running_in_docker) {
     const mountpoint = `${NET_PATH_INTERNAL}${defaultIface}`;
     await exec(`mkdir -p /internal_mnt/host_sys/`);
     await exec(
@@ -98,7 +98,7 @@ const MNT_OS_PATH_CANDIDATES = [
 
 export const setupOsVersion = async () => {
   try {
-    if (CONFIG.running_in_docker) {
+    if (RUNTIME.running_in_docker) {
       const hostPath = MNT_OS_PATH_CANDIDATES.find((p) => fs.lstatSync(p));
 
       if (hostPath) {

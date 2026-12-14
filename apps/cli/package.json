@@ -3,15 +3,16 @@
   "private": true,
   "version": "0.0.0",
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=node --outfile=dist/index.js --sourcemap"
+    "build": "esbuild src/index.ts --bundle --platform=node --outfile=dist/index.js --sourcemap",
+    "types:check": "tsc --noEmit"
   },
   "dependencies": {
     "@dashdot/typescript-config": "*",
-    "dedent": "1.7.1",
-    "systeminformation": "5.31.1",
-    "yargs": "17.7.2"
+    "dedent": "1.7.2",
+    "systeminformation": "5.33.16",
+    "yargs": "18.2.1"
   },
   "devDependencies": {
-    "esbuild": "0.27.3"
+    "esbuild": "0.28.2"
   }
 }

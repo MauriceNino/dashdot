@@ -1,6 +1,10 @@
 import { expect } from 'chai';
-import { CONFIG } from '../src/config';
-import { DynamicStorageMapper } from '../src/data/storage/dynamic';
+import { RUNTIME } from '../src/config';
+import {
+  DynamicStorageMapper,
+  getSizesForMounts,
+} from '../src/data/storage/dynamic';
+import { isDeviceOrPartition } from '../src/utils';
 import {
   TEST_CASE_14,
   TEST_CASE_15,
@@ -23,8 +27,7 @@ const toStorageInp = (inp: TestCase) =>
 
 describe('Dynamic Info', () => {
   beforeEach(() => {
-    CONFIG.running_in_docker = true;
-    CONFIG.fs_device_filter = [];
+    RUNTIME.running_in_docker = true;
   });
 
   describe('Storage', () => {
@@ -36,7 +39,7 @@ describe('Dynamic Info', () => {
       expect(output).to.deep.equal(TEST_CASE_14.output);
     });
     it('Test Case 15', () => {
-      CONFIG.running_in_docker = false;
+      RUNTIME.running_in_docker = false;
       const output = new DynamicStorageMapper(
         true,
         ...toStorageInp(TEST_CASE_15),
@@ -44,7 +47,7 @@ describe('Dynamic Info', () => {
       expect(output).to.deep.equal(TEST_CASE_15.output);
     });
     it('Test Case 16', () => {
-      CONFIG.running_in_docker = false;
+      RUNTIME.running_in_docker = false;
       const output = new DynamicStorageMapper(
         true,
         ...toStorageInp(TEST_CASE_16),
@@ -66,7 +69,6 @@ describe('Dynamic Info', () => {
       expect(output).to.deep.equal(TEST_CASE_18.output);
     });
     it('Test Case 19', () => {
-      CONFIG.fs_device_filter = ['sda'];
       const output = new DynamicStorageMapper(
         false,
         ...toStorageInp(TEST_CASE_19),
@@ -121,6 +123,125 @@ describe('Dynamic Info', () => {
         ...toStorageInp(TEST_CASE_26),
       ).getMappedLayout();
       expect(output).to.deep.equal(TEST_CASE_26.output);
+    });
+  });
+
+  describe('Storage with configured mounts', () => {
+    it('only counts the configured mounts', () => {
+      const sizes = [
+        { fs: '/dev/sda1', mount: '/mnt/host', size: 100, used: 10 },
+        { fs: '/dev/sda2', mount: '/mnt/host/data/', size: 100, used: 20 },
+        { fs: 'pool', mount: '/mnt/host/pool', size: 500, used: 50 },
+        // The same file system mounted again (e.g. a btrfs subvolume)
+        { fs: '/dev/sda2', mount: '/mnt/host/home', size: 100, used: 20 },
+        // A placeholder for the same mount point (e.g. autofs)
+        {
+          fs: 'systemd-1',
+          type: 'autofs',
+          mount: '/mnt/host/data',
+          size: 999,
+          used: 999,
+        },
+        // A mount of the container itself
+        { fs: 'overlay', mount: '/', size: 100, used: 99 },
+      ] as TestCase['sizes'];
+      const disk = { device: 'sda', brand: '', type: '' };
+      const output = new DynamicStorageMapper(
+        false,
+        [
+          { size: 300, mounts: ['/', '/data', '/home'], disks: [disk] },
+          { size: 300, mounts: ['/data'], disks: [disk] },
+          { size: 300, mounts: [], disks: [disk] },
+          { size: 300, mounts: ['/missing'], disks: [disk] },
+          {
+            size: 500,
+            virtual: true,
+            mounts: ['/pool'],
+            disks: [{ device: 'pool', brand: '', type: '' }],
+          },
+        ],
+        [],
+        sizes,
+      ).getMappedLayout();
+      // used + space not covered by the mounts (e.g. unpartitioned)
+      expect(output).to.deep.equal([130, 220, 0, -1, 50]);
+    });
+  });
+
+  describe('Configured mounts', () => {
+    const size = (fs: string, mount: string, type = 'ext4') =>
+      ({ fs, mount, type, size: 100, used: 10 }) as TestCase['sizes'][number];
+    const mountsOf = (sizes: TestCase['sizes']) => sizes.map((s) => s.mount);
+
+    it('matches host paths in Docker', () => {
+      const sizes = [
+        size('/dev/sda1', '/mnt/host'),
+        size('/dev/sdb1', '/mnt/host/mnt/data'),
+        // Mounts of the container itself
+        size('overlay', '/'),
+        size('/dev/sdc1', '/mnt/data'),
+      ];
+      expect(
+        mountsOf(getSizesForMounts(false, sizes, ['/', '/mnt/data/'])),
+      ).to.deep.equal(['/mnt/host', '/mnt/host/mnt/data']);
+    });
+
+    it('accepts configured mounts with the Docker prefix', () => {
+      const sizes = [size('/dev/sdb1', '/mnt/host/mnt/data')];
+      expect(
+        mountsOf(getSizesForMounts(false, sizes, ['/mnt/host/mnt/data'])),
+      ).to.deep.equal(['/mnt/host/mnt/data']);
+    });
+
+    it('matches all mounts outside of Docker', () => {
+      RUNTIME.running_in_docker = false;
+      const sizes = [size('/dev/sda1', '/'), size('/dev/sdb1', '/mnt/data')];
+      expect(
+        mountsOf(getSizesForMounts(false, sizes, ['/', '/mnt/data'])),
+      ).to.deep.equal(['/', '/mnt/data']);
+    });
+
+    it('counts each mount and file system once', () => {
+      const sizes = [
+        // An autofs placeholder and the actual file system
+        size('systemd-1', '/mnt/host/data', 'autofs'),
+        size('/dev/sdb1', '/mnt/host/data'),
+        // btrfs subvolumes of the same file system
+        size('/dev/sda2', '/mnt/host', 'btrfs'),
+        size('/dev/sda2', '/mnt/host/home', 'btrfs'),
+      ];
+      expect(
+        getSizesForMounts(false, sizes, ['/data', '/', '/home']).map(
+          (s) => s.fs,
+        ),
+      ).to.deep.equal(['/dev/sdb1', '/dev/sda2']);
+    });
+
+    it('matches drive letters on Windows', () => {
+      const sizes = [size('C:', 'C:', 'NTFS'), size('D:', 'D:', 'NTFS')];
+      expect(mountsOf(getSizesForMounts(true, sizes, ['d:']))).to.deep.equal([
+        'D:',
+      ]);
+    });
+  });
+
+  describe('Devices', () => {
+    it('matches a device and its partitions only', () => {
+      const matches = (device: string, names: string[]) =>
+        names.filter((name) => isDeviceOrPartition(name, device));
+      expect(
+        matches('sda', ['sda', 'sda1', 'sda12', 'sdaa', 'sdb1']),
+      ).to.deep.equal(['sda', 'sda1', 'sda12']);
+      expect(
+        matches('nvme0n1', ['nvme0n1', 'nvme0n1p2', 'nvme0n12', 'nvme0n1p']),
+      ).to.deep.equal(['nvme0n1', 'nvme0n1p2']);
+      expect(matches('md1', ['md1', 'md1p1', 'md10'])).to.deep.equal([
+        'md1',
+        'md1p1',
+      ]);
+      expect(matches('/dev/sda', ['/dev/sda1', '/dev/sdaa1'])).to.deep.equal([
+        '/dev/sda1',
+      ]);
     });
   });
 });

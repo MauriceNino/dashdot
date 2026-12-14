@@ -2,18 +2,45 @@ import * as fs from 'node:fs';
 import { lstat, readlink, rm, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path, { join } from 'node:path';
-import { CONFIG } from './config';
+import { RUNTIME } from './config';
 
 export const fromHost = (path: string): string => {
   const dockerMountPoint = '/mnt/host';
-  if (!CONFIG.running_in_docker) return path;
+  if (!RUNTIME.running_in_docker) return path;
   if (path.startsWith(dockerMountPoint)) return path;
   const pathInDocker =
     path === '/' ? dockerMountPoint : join(dockerMountPoint, path);
   return pathInDocker;
 };
 
+/**
+ * The inverse of `fromHost`: converts a path inside the Docker container to
+ * the path on the host (e.g. `/mnt/host/boot` -> `/boot`).
+ */
+export const toHostPath = (path: string): string => {
+  const dockerMountPoint = '/mnt/host';
+  if (!RUNTIME.running_in_docker) return path;
+  if (path === dockerMountPoint) return '/';
+  if (path.startsWith(`${dockerMountPoint}/`)) {
+    return path.slice(dockerMountPoint.length);
+  }
+  return path;
+};
+
 export const PLATFORM_IS_WINDOWS = os.platform() === 'win32';
+
+/**
+ * Whether `name` is the given device or one of its partitions (e.g. `sda1`
+ * for `sda`, `nvme0n1p2` for `nvme0n1`, but not `sdaa` for `sda`). Works with
+ * paths too (e.g. `/dev/sda1`).
+ */
+export const isDeviceOrPartition = (name: string, device: string): boolean => {
+  if (name === device) return true;
+  if (!name.startsWith(device)) return false;
+  // Devices ending with a number use a `p` before the partition number
+  const suffix = /\d$/.test(device) ? /^p\d+$/ : /^\d+$/;
+  return suffix.test(name.slice(device.length));
+};
 
 /**
  * Recursively resolve `p`.
@@ -89,7 +116,7 @@ const HOST_OS_CANDIDATES = [
 ];
 
 export const refreshHostOsRelease = async (): Promise<void> => {
-  if (!CONFIG.running_in_docker) return;
+  if (!RUNTIME.running_in_docker) return;
 
   const hostPath = HOST_OS_CANDIDATES.find((p) => fs.lstatSync(p));
   if (!hostPath) return;

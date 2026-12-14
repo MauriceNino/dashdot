@@ -1,6 +1,3 @@
 {
-  "pages": [
-    "widgets",
-    "api"
-  ]
+  "pages": ["widgets", "api"]
 }

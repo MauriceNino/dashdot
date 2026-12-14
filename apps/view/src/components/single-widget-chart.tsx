@@ -1,5 +1,4 @@
 import type { ComponentProps, ComponentType, FC } from 'react';
-import styled from 'styled-components';
 import { usePageData } from '../services/page-data';
 import { useQuery } from '../services/query-params';
 import { CpuChart } from '../widgets/cpu';
@@ -8,37 +7,7 @@ import { GpuChart } from '../widgets/gpu';
 import { NetworkChart } from '../widgets/network';
 import { RamChart } from '../widgets/ram';
 import { StorageChart } from '../widgets/storage';
-
-const Container = styled.div<{ radius?: string; gap?: string }>`
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-
-  > div {
-    height: 100vh;
-    width: 100vw;
-    > div {
-      height: 100vh;
-      width: 100vw;
-      position: relative;
-      right: unset;
-      bottom: unset;
-      gap: ${({ gap }) => gap ?? '12px'};
-
-      > div {
-        border-radius: ${({ radius }) => radius ?? '10px'};
-
-        > div {
-          border-radius: ${({ radius }) => radius ?? '10px'};
-        }
-
-        &::before {
-          box-shadow: unset;
-        }
-      }
-    }
-  }
-`;
+import { SingleWidgetLayoutContext } from './chart-container';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Graph<T extends ComponentType<any>> = {
@@ -124,13 +93,17 @@ export const SingleWidgetChart: FC = () => {
   if (!compConfig) return null;
 
   return (
-    <Container radius={query.radius} gap={query.gap}>
-      <compConfig.Component
-        {...compConfig.props}
-        showPercentages={query.showPercentage}
-        textOffset={query.textOffset}
-        textSize={query.textSize}
-      />
-    </Container>
+    <SingleWidgetLayoutContext.Provider
+      value={{ radius: query.radius ?? '10px', gap: query.gap ?? '12px' }}
+    >
+      <div className="h-screen w-screen overflow-hidden">
+        <compConfig.Component
+          {...compConfig.props}
+          showPercentages={query.showPercentage}
+          textOffset={query.textOffset}
+          textSize={query.textSize}
+        />
+      </div>
+    </SingleWidgetLayoutContext.Provider>
   );
 };

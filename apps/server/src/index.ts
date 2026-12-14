@@ -30,20 +30,20 @@ const app = express();
 const router = express.Router();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: CONFIG.disable_integrations
-    ? {}
-    : {
+  cors: CONFIG.server.enable_integrations
+    ? {
         origin: '*',
-      },
-  path: `/${urlJoin(CONFIG.routing_path, '/socket')}`,
+      }
+    : {},
+  path: `/${urlJoin(CONFIG.server.routing_path, '/socket')}`,
 });
 
-if (!CONFIG.disable_integrations) {
+if (CONFIG.server.enable_integrations) {
   app.use(cors());
 }
 
 app.use(compression());
-app.use(CONFIG.routing_path, router);
+app.use(CONFIG.server.routing_path, router);
 
 if (process.env.NODE_ENV === 'production') {
   // Serve static files from the React app
@@ -60,7 +60,7 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 // Allow integrations
-if (!CONFIG.disable_integrations) {
+if (CONFIG.server.enable_integrations) {
   const getVersionFile = () => {
     try {
       return JSON.parse(
@@ -77,10 +77,7 @@ if (!CONFIG.disable_integrations) {
   const versionFile = getVersionFile();
   router.get('/config', (_, res) => {
     res.send({
-      config: {
-        ...CONFIG,
-        overrides: undefined,
-      },
+      config: CONFIG,
       version: versionFile.version,
       buildhash: versionFile.buildhash,
     });
@@ -92,8 +89,8 @@ if (!CONFIG.disable_integrations) {
 }
 
 // Launch the server
-server.listen(CONFIG.port, async () => {
-  console.log(`listening on *:${CONFIG.port}`);
+server.listen(CONFIG.server.port, async () => {
+  console.log(`listening on *:${CONFIG.server.port}`);
 
   await setupHostSpecific();
   await setupNetworking();
@@ -102,7 +99,7 @@ server.listen(CONFIG.port, async () => {
   const obs = getDynamicServerInfo();
 
   // Allow integrations
-  if (!CONFIG.disable_integrations) {
+  if (CONFIG.server.enable_integrations) {
     router.get('/load/cpu', async (_, res) => {
       res.send(await obs.cpu.getCurrentValue());
     });
@@ -166,20 +163,20 @@ server.listen(CONFIG.port, async () => {
     });
   });
 
-  if (CONFIG.widget_list.includes('network')) {
+  if (CONFIG.general.widgets.network) {
     try {
       console.log('Running speed-test (this may take a few minutes)...');
 
-      if (CONFIG.speed_test_interval_cron) {
-        if (cron.validate(CONFIG.speed_test_interval_cron)) {
+      if (CONFIG.network.speed_test.interval_cron) {
+        if (cron.validate(CONFIG.network.speed_test.interval_cron)) {
           console.log(
             `Speed-test interval cron expression: ${
-              CONFIG.speed_test_interval_cron
-            } (${cronParser.toString(CONFIG.speed_test_interval_cron)})`,
+              CONFIG.network.speed_test.interval_cron
+            } (${cronParser.toString(CONFIG.network.speed_test.interval_cron)})`,
           );
         } else {
           console.warn(
-            `Invalid cron expression: ${CONFIG.speed_test_interval_cron}`,
+            `Invalid cron expression: ${CONFIG.network.speed_test.interval_cron}`,
           );
         }
       }

@@ -8,5 +8,11 @@
   },
   "devDependencies": {
     "@dashdot/typescript-config": "*"
+  },
+  "dependencies": {
+    "@dashdot/config": "*"
+  },
+  "scripts": {
+    "types:check": "tsc --noEmit"
   }
 }

@@ -57,7 +57,7 @@ export const usePageData = () => {
 
       socket.on('cpu-load', (data) => {
         setCpuLoad((oldData) => {
-          if (oldData.length >= (config.cpu_shown_datapoints ?? 0)) {
+          if (oldData.length >= (config.cpu.widget.shown_datapoints ?? 0)) {
             return [...oldData.slice(1), data];
           } else {
             return [...oldData, data];
@@ -67,7 +67,7 @@ export const usePageData = () => {
 
       socket.on('ram-load', (data) => {
         setRamLoad((oldData) => {
-          if (oldData.length >= (config.ram_shown_datapoints ?? 0)) {
+          if (oldData.length >= (config.ram.widget.shown_datapoints ?? 0)) {
             return [...oldData.slice(1), data];
           } else {
             return [...oldData, data];
@@ -77,7 +77,7 @@ export const usePageData = () => {
 
       socket.on('network-load', (data) => {
         setNetworkLoad((oldData) => {
-          if (oldData.length >= (config.network_shown_datapoints ?? 0)) {
+          if (oldData.length >= (config.network.widget.shown_datapoints ?? 0)) {
             return [...oldData.slice(1), data];
           } else {
             return [...oldData, data];
@@ -87,7 +87,7 @@ export const usePageData = () => {
 
       socket.on('gpu-load', (data) => {
         setGpuLoad((oldData) => {
-          if (oldData.length >= (config.gpu_shown_datapoints ?? 0)) {
+          if (oldData.length >= (config.gpu.widget.shown_datapoints ?? 0)) {
             return [...oldData.slice(1), data];
           } else {
             return [...oldData, data];

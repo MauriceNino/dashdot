@@ -2,10 +2,80 @@ import { type StorageInfo, type StorageLoad, sumUp } from '@dashdot/common';
 import * as si from 'systeminformation';
 import { CONFIG } from '../../config';
 import { getStaticServerInfo } from '../../static-info';
-import { fromHost, PLATFORM_IS_WINDOWS } from '../../utils';
+import {
+  fromHost,
+  isDeviceOrPartition,
+  PLATFORM_IS_WINDOWS,
+  toHostPath,
+} from '../../utils';
 
 type Block = si.Systeminformation.BlockDevicesData;
 type Size = si.Systeminformation.FsSizeData;
+
+/**
+ * Whether mounts of this file system type (e.g. network shares) are ignored
+ * when detecting the mounts of a drive (see
+ * `storage.auto_add_new_devices.ignored_fs_types`).
+ */
+export const isIgnoredFsType = (type: string) =>
+  CONFIG.storage.auto_add_new_devices.ignored_fs_types.includes(type);
+
+const normalizeMount = (mount: string) =>
+  mount.length > 1 ? mount.replace(/[/\\]+$/, '') : mount;
+
+/** Compares mounts as host paths, case-insensitively on Windows */
+const toMountKey = (hostWin32: boolean, mount: string) => {
+  const key = normalizeMount(toHostPath(mount));
+  return hostWin32 ? key.toLowerCase() : key;
+};
+
+/**
+ * Returns the sizes of the given mount points (as configured, e.g. `/`).
+ */
+export const getSizesForMounts = (
+  hostWin32: boolean,
+  sizes: Size[],
+  mounts: string[],
+) => {
+  const wanted = mounts.map((m) => toMountKey(hostWin32, m));
+  const matching = sizes.filter(
+    (size) =>
+      size.mount !== '' &&
+      // In Docker, only mounts of the host are relevant
+      (hostWin32 || size.mount.startsWith(fromHost('/'))) &&
+      wanted.includes(toMountKey(hostWin32, size.mount)),
+  );
+
+  return uniqueFileSystems(matching);
+};
+
+/**
+ * Removes duplicate entries, so that each mount point and each file system
+ * is only counted once:
+ * - a mount point can be listed multiple times (e.g. an autofs placeholder
+ *   and the actual file system); actual file systems are preferred
+ * - a file system can be mounted multiple times (e.g. btrfs subvolumes or
+ *   bind mounts); the first mount is kept
+ */
+const uniqueFileSystems = (sizes: Size[]) => {
+  const byMount = new Map<string, Size>();
+  for (const size of sizes) {
+    const key = normalizeMount(size.mount);
+    const current = byMount.get(key);
+    if (!current || isIgnoredFsType(current.type)) {
+      byMount.set(key, size);
+    }
+  }
+
+  const byFs = new Map<string, Size>();
+  for (const size of byMount.values()) {
+    const key = size.fs === '' ? size.mount : size.fs;
+    if (!byFs.has(key)) byFs.set(key, size);
+  }
+  return [...byFs.values()];
+};
+
+type Entry = StorageInfo[number];
 
 export class DynamicStorageMapper {
   private validSizes: Size[];
@@ -24,23 +94,26 @@ export class DynamicStorageMapper {
     return this.sizes.filter(
       ({ mount, type }) =>
         (this.hostWin32 || mount.startsWith(fromHost('/'))) &&
-        !CONFIG.fs_type_filter.includes(type),
+        !isIgnoredFsType(type),
     );
   }
 
   // Helpers
-  private getBlocksForDisks(disks: StorageInfo[number]['disks']) {
+  private getBlocksForDisks(disks: Entry['disks']) {
     return this.blocks.filter(({ name, device }) =>
       disks.some((d) =>
-        this.hostWin32 ? d.device === device : name.startsWith(d.device),
+        this.hostWin32
+          ? d.device === device
+          : isDeviceOrPartition(name, d.device),
       ),
     );
   }
   private getBlocksForRaid(raidLabel?: string, raidName?: string) {
     return this.blocks.filter(
       ({ label, name }) =>
-        (raidLabel && label.startsWith(raidLabel)) ||
-        (raidName && name.startsWith(raidName)),
+        (raidLabel &&
+          (label === raidLabel || label.startsWith(`${raidLabel}:`))) ||
+        (raidName && isDeviceOrPartition(name, raidName)),
     );
   }
   private getBlocksForXfs(parts: Block[]) {
@@ -51,6 +124,12 @@ export class DynamicStorageMapper {
         parts.some((part) => part.uuid === uuid),
     );
   }
+  private getBlocksForEntry({ disks, raidLabel, raidName }: Entry) {
+    const deviceParts = this.getBlocksForDisks(disks);
+    return deviceParts
+      .concat(this.getBlocksForRaid(raidLabel, raidName))
+      .concat(this.getBlocksForXfs(deviceParts));
+  }
 
   private isRootMount(mount: string) {
     return (
@@ -59,26 +138,26 @@ export class DynamicStorageMapper {
     );
   }
 
-  // Get size of the mounts of the partitions/disks of device
-  private getSizeForBlocks(
-    deviceBlocks: Block[],
-    diskSize: number,
-    isHost: boolean,
-  ) {
-    const sizes = this.validSizes.filter((size) =>
+  // Get the mounts of the partitions/disks of device
+  private getSizesForBlocks(deviceBlocks: Block[]) {
+    const isHost = deviceBlocks.some(({ mount }) => this.isRootMount(mount));
+
+    return this.validSizes.filter((size) =>
       deviceBlocks.some((block) => {
         const matchedByMount =
           size.mount &&
           (block.mount === size.mount ||
             size.mount.endsWith(`dev-disk-by-uuid-${block.uuid}`));
         const matchedByDevice =
-          block.device && size.fs.startsWith(block.device);
+          block.device && isDeviceOrPartition(size.fs, block.device);
         const matchedByHost = isHost && this.isRootMount(size.mount);
 
         return matchedByMount || matchedByDevice || matchedByHost;
       }),
     );
+  }
 
+  private getUsedSize(sizes: Size[], deviceBlocks: Block[], diskSize: number) {
     if (sizes.length === 0) {
       return -1;
     }
@@ -97,20 +176,37 @@ export class DynamicStorageMapper {
   }
 
   public getMappedLayout() {
-    return this.layout.map(({ size, disks, virtual, raidLabel, raidName }) => {
+    return this.layout.map((entry) => {
+      const { size, virtual, mounts } = entry;
+
       if (virtual) {
-        const size = this.sizes.find((s) => s.fs === disks[0]?.device);
-        return size?.used ?? 0;
+        const sizes = getSizesForMounts(
+          this.hostWin32,
+          this.sizes,
+          mounts ?? [],
+        );
+        // No mount found
+        return sizes.length === 0 ? -1 : sumUp(sizes, 'used');
       }
 
-      const deviceParts = this.getBlocksForDisks(disks);
-      const deviceBlocks = deviceParts
-        .concat(this.getBlocksForRaid(raidLabel, raidName))
-        .concat(this.getBlocksForXfs(deviceParts));
+      const deviceBlocks = this.getBlocksForEntry(entry);
 
-      const isHost = deviceBlocks.some(({ mount }) => this.isRootMount(mount));
+      // Configured mounts: only those are counted. Otherwise, the mounts of
+      // the drive are detected.
+      if (mounts) {
+        if (mounts.length === 0) return 0;
+        return this.getUsedSize(
+          getSizesForMounts(this.hostWin32, this.sizes, mounts),
+          deviceBlocks,
+          size,
+        );
+      }
 
-      return this.getSizeForBlocks(deviceBlocks, size, isHost);
+      return this.getUsedSize(
+        this.getSizesForBlocks(deviceBlocks),
+        deviceBlocks,
+        size,
+      );
     });
   }
 }

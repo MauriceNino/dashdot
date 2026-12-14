@@ -1,4 +1,5 @@
-import type { Config, OsInfo, Transient } from '@dashdot/common';
+import type { OsInfo } from '@dashdot/common';
+import { type Config, getEnabledItems } from '@dashdot/config';
 import {
   faApple,
   faCentos,
@@ -21,96 +22,20 @@ import { Button, Tooltip } from 'antd';
 import { fromUrl, ParseResultType, parseDomain } from 'parse-domain';
 import { toUnicode } from 'punycode';
 import { type FC, useEffect, useMemo, useState } from 'react';
-import styled, { useTheme } from 'styled-components';
 import { InfoTable } from '../components/info-table';
 import { ThemedText } from '../components/text';
 import { WidgetSwitch } from '../components/widget-switch';
 import { useIsMobile } from '../services/mobile';
 import { useSetting } from '../services/settings';
+import { useTheme } from '../theme/theme-provider';
+import { cn } from '../utils/cn';
 import { toInfoTable } from '../utils/format';
 
-const Container = styled.div`
-  position: relative;
-  flex: 1;
-  max-width: 100%;
+const headingPartClasses =
+  'max-w-full overflow-hidden pb-[5px] text-ellipsis whitespace-nowrap';
 
-  display: flex;
-  flex-direction: column;
-  padding: 25px;
-`;
-
-const Heading = styled(ThemedText)`
-  width: 100%;
-  margin-top: 31px;
-  margin-bottom: 15px;
-
-  display: flex;
-  flex-flow: row wrap;
-  justify-content: center;
-  align-items: flex-end;
-  column-gap: 15px;
-
-  font-size: 2rem;
-
-  > * {
-    max-width: 100%;
-    text-overflow: ellipsis;
-    overflow: hidden;
-    white-space: nowrap;
-    padding-bottom: 5px;
-  }
-`;
-
-const Appendix = styled.span`
-  font-size: 1.5rem;
-`;
-
-const ServerName = styled.span`
-  font-weight: bold;
-  text-decoration: underline;
-  text-decoration-color: ${(props) => props.theme.colors.primary};
-  position: relative;
-  bottom: -3px;
-  margin-top: 32px;
-`;
-
-const StandaloneAppendix = styled(ServerName)`
-  font-size: 3rem;
-  margin-top: 18px;
-`;
-
-const ButtonsContainer = styled.div`
-  display: flex;
-  flex-direction: row;
-`;
-
-const Link = styled(Button)`
-  border: none;
-
-  &:active {
-    > svg {
-      color: ${(props) => props.theme.colors.primary};
-    }
-  }
-  > svg {
-    color: ${(props) => props.theme.colors.text};
-  }
-`;
-
-const StyledInfoTable = styled(InfoTable)<Transient<{ mobile: boolean }>>`
-  width: 100%;
-  padding: 15px 5px ${({ $mobile }) => ($mobile ? 15 : 5)}px 5px;
-`;
-
-const SFontAwesomeIcon = styled(FontAwesomeIcon)`
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 17rem;
-  opacity: 0.05;
-  pointer-events: none;
-`;
+const serverNameClasses =
+  'relative bottom-[-3px] mt-[32px] font-bold underline decoration-primary';
 
 const ServerIcon: FC<{ os: string } & Omit<FontAwesomeIconProps, 'icon'>> = ({
   os,
@@ -146,7 +71,16 @@ const ServerIcon: FC<{ os: string } & Omit<FontAwesomeIconProps, 'icon'>> = ({
   }
 
   return (
-    <SFontAwesomeIcon color={theme.colors.text} {...iconProps} icon={icon} />
+    <FontAwesomeIcon
+      color={theme.colors.text}
+      {...iconProps}
+      // Important, as the font size of FontAwesome (size="2x") would win otherwise
+      className={cn(
+        'pointer-events-none absolute top-1/2 left-1/2 -translate-1/2 text-[17rem]! opacity-5',
+        iconProps.className,
+      )}
+      icon={icon}
+    />
   );
 };
 
@@ -160,7 +94,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
   const [darkMode, setDarkMode] = useSetting('darkMode');
   const [uptime, setUptime] = useState(0);
 
-  const override = config.override;
+  const override = config.os.override;
   const days = Math.floor(uptime / (24 * 60 * 60));
   const hours = Math.floor((uptime % (24 * 60 * 60)) / (60 * 60));
   const minutes = Math.floor((uptime % (60 * 60)) / 60);
@@ -169,7 +103,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
   useEffect(() => {
     const uptime = data.uptime ?? 0;
 
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
     if (uptime > 0) {
       const startTime = Date.now();
 
@@ -184,7 +118,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
   }, [data.uptime]);
 
   const host = useMemo(() => {
-    if (config?.custom_host) return config?.custom_host;
+    if (config.os.host.custom) return config.os.host.custom;
 
     const href = window.location.href;
     const result = parseDomain(fromUrl(href));
@@ -195,7 +129,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
     } else {
       return undefined;
     }
-  }, [config?.custom_host]);
+  }, [config.os.host.custom]);
 
   const uptimeStr =
     (days ? `${days} days\n` : '') +
@@ -207,7 +141,8 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
   const arch = override.arch ?? data.arch;
 
   const ghBtn = (
-    <Link
+    <Button
+      className="border-none! [&:active_svg]:text-primary! [&_svg]:text-fg!"
       ghost
       shape="circle"
       icon={<FontAwesomeIcon icon={faGithub} />}
@@ -218,16 +153,16 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
   );
 
   return (
-    <Container>
-      <ButtonsContainer>
-        {config.show_dash_version === 'icon_hover' ? (
+    <div className="relative flex max-w-full flex-1 flex-col p-[25px]">
+      <div className="flex flex-row">
+        {config.general.show_dash_version === 'icon_hover' ? (
           <Tooltip placement="right" title={data.dash_version}>
             {ghBtn}
           </Tooltip>
         ) : (
           ghBtn
         )}
-      </ButtonsContainer>
+      </div>
 
       <WidgetSwitch
         label="Dark Mode"
@@ -235,20 +170,35 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
         onChange={() => setDarkMode(!darkMode)}
       />
 
-      <Heading>
-        {config?.show_host && host ? (
+      <ThemedText className="mt-[31px] mb-[15px] flex w-full flex-row flex-wrap items-end justify-center gap-x-[15px] text-[2rem]">
+        {config.os.host.show && host ? (
           <>
-            <Appendix>dash.</Appendix>
-            <ServerName>{host}</ServerName>
+            <span className={cn(headingPartClasses, 'text-[1.5rem]')}>
+              dash.
+            </span>
+            <span className={cn(headingPartClasses, serverNameClasses)}>
+              {host}
+            </span>
           </>
         ) : (
-          <StandaloneAppendix>dash.</StandaloneAppendix>
+          <span
+            className={cn(
+              headingPartClasses,
+              serverNameClasses,
+              'mt-[18px] text-[3rem]',
+            )}
+          >
+            dash.
+          </span>
         )}
-      </Heading>
+      </ThemedText>
 
-      <StyledInfoTable
-        $mobile={isMobile}
-        infos={toInfoTable(config.os_label_list, {
+      <InfoTable
+        className={cn(
+          'w-full px-[5px] pt-[15px]',
+          isMobile ? 'pb-[15px]' : 'pb-[5px]',
+        )}
+        infos={toInfoTable(getEnabledItems(config.os.labels), {
           os: { label: 'OS', value: os },
           arch: { label: 'Arch', value: arch },
           up_since: { label: 'Up since', value: uptimeStr },
@@ -262,6 +212,6 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
         os={(override.os ?? distro + platform).toLowerCase()}
         size="2x"
       />
-    </Container>
+    </div>
   );
 };

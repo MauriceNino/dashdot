@@ -18,6 +18,10 @@
 .vscode
 **/*.md
 
+# local config files
+config
+apps/server/config
+
 # docker
 .git
 .dockerignore

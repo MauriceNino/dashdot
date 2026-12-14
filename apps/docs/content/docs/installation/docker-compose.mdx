@@ -20,19 +20,31 @@ services:
       - '80:3001'
     volumes:
       - /:/mnt/host:ro
+      - ./config:/app/config
 ```
 
 ## Configuration
 
-Config options can optionally set, by using the [environment](https://docs.docker.com/compose/compose-file/#environment) field.
+On the first startup, dash. creates the config file `/app/config/dashdot.yaml` with all available options
+and their default values. With the `./config:/app/config` volume above, you can find and edit it at
+`./config/dashdot.yaml` next to your `docker-compose.yml`, and it is kept when the container is recreated. Restart the container to apply your changes.
+
+Alternatively, config options can be set as YAML in the `DASHDOT_CONFIG`
+[environment](https://docs.docker.com/compose/compose-file/#environment) variable, which takes precedence over
+the config file (it is only applied, not written to the file).
 
 ```yaml
 services:
   dash:
     environment:
-      DASHDOT_ENABLE_CPU_TEMPS: 'true'
+      DASHDOT_CONFIG: |
+        cpu:
+          temps:
+            enabled: true
     # ...
 ```
+
+See [Configuration](../configuration) for all ways to configure dash.
 
 ## GPU Support
 
@@ -56,6 +68,10 @@ services:
       - '80:3001'
     volumes:
       - /:/mnt/host:ro
+      - ./config:/app/config
     environment:
-      DASHDOT_WIDGET_LIST: 'os,cpu,storage,ram,network,gpu'
+      DASHDOT_CONFIG: |
+        general:
+          widgets:
+            gpu: true
 ```

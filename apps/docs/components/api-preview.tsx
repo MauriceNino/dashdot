@@ -91,7 +91,7 @@ export const ApiPreview = () => {
     return !data.loading
       ? !data.error
         ? JSON.stringify(data.data, null, 2)
-        : data.error.message ?? 'Error'
+        : (data.error.message ?? 'Error')
       : 'Loading ...';
   };
 

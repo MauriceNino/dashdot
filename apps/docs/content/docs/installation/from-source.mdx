@@ -20,7 +20,7 @@ To run this repository from source, you need to have the following installed:
 - [git](https://git-scm.com/)
 - [speedtest](https://www.speedtest.net/apps/cli) (recommended)
   - or alternatively: [speedtest-cli](https://github.com/sivel/speedtest-cli)
-  - or alternatively: [use local file](../configuration/network#dashdot_speed_test_from_path)
+  - or alternatively: [use local file](../configuration/network#networkspeed_testfrom_path)
 </Step>
 <Step>
 ## Setup
@@ -90,14 +90,17 @@ speedtest --accept-license
 <Step>
 ## Configuration
 
-Config options can optionally passed using environment variables.
+On the first startup, dash. creates the config file `apps/server/config/dashdot.yaml` with all available
+options and their default values. Edit it and restart dash. to apply your changes.
 
+Alternatively, config options can be passed as YAML in the `DASHDOT_CONFIG` environment variable, which
+takes precedence over the config file (it is only applied, not written to the file).
 
 <Tabs items={['Linux', 'Windows (Cmd)']} groupId="os">
   <Tab value='Linux'>
 
 ```bash
-export DASHDOT_PORT="8080" \
+export DASHDOT_CONFIG="{server: {port: 8080}}" \
   && sudo -E yarn start
 ```
 
@@ -105,12 +108,14 @@ export DASHDOT_PORT="8080" \
   <Tab value='Windows (Cmd)'>
 
 ```bash
-set DASHDOT_PORT=8080 ^
+set DASHDOT_CONFIG={server: {port: 8080}} ^
   && yarn start
 ```
 
   </Tab>
 </Tabs>
+
+See [Configuration](../configuration) for all ways to configure dash.
 </Step>
 <Step>
 ## Update

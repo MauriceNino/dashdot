@@ -57,7 +57,7 @@ In case you want to financially support this project, you can visit my
 
 | Dark-Mode                                                                                    | Light-Mode                                                                                     |
 | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| <img src="apps/docs/static/img/screenshot_darkmode.png" alt="Screenshot of the dark-mode" /> | <img src="apps/docs/static/img/screenshot_lightmode.png" alt="Screenshot of the light-mode" /> |
+| <img src="apps/docs/public/img/screenshot_darkmode.png" alt="Screenshot of the dark-mode" /> | <img src="apps/docs/public/img/screenshot_lightmode.png" alt="Screenshot of the light-mode" /> |
 
 <!-- markdownlint-enable -->
 
@@ -66,7 +66,7 @@ In case you want to financially support this project, you can visit my
 - [Installation Options](https://getdashdot.com/docs/installation/docker)
 - [Configuration Options](https://getdashdot.com/docs/configuration/basic)
 - [Contributing](./.github/CONTRIBUTING.md)
-- [Changelog](./.github/CHANGELOG.md)
+- [Releases](https://github.com/MauriceNino/dashdot/releases)
 
 ## Quick Install (Docker)
 
@@ -77,9 +77,13 @@ and are available for both AMD64 and ARM devices.
 docker container run -it \
   -p 80:3001 \
   -v /:/mnt/host:ro \
+  -v ./config:/app/config \
   --privileged \
   mauricenino/dashdot
 ```
+
+On the first start, dash. creates its config file at `./config/dashdot.yaml`,
+which you can edit to configure it.
 
 To get more information on why which flag is needed, or if you want to use other
 install options instead (`docker-compose`, or from source), have a look at the

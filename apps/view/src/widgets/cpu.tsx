@@ -1,9 +1,9 @@
-import type { Config, CpuInfo, CpuLoad } from '@dashdot/common';
+import type { CpuInfo, CpuLoad } from '@dashdot/common';
+import { type Config, getEnabledItems } from '@dashdot/config';
 import { faMicrochip } from '@fortawesome/free-solid-svg-icons';
 import type { Variants } from 'framer-motion';
 import type { FC } from 'react';
 import { YAxis } from 'recharts';
-import { useTheme } from 'styled-components';
 import { DefaultAreaChart } from '../components/chart-components';
 import {
   ChartContainer,
@@ -13,6 +13,7 @@ import { HardwareInfoContainer } from '../components/hardware-info-container';
 import { WidgetSwitch } from '../components/widget-switch';
 import { useIsMobile } from '../services/mobile';
 import { useSetting } from '../services/settings';
+import { useTheme } from '../theme/theme-provider';
 import { celsiusToFahrenheit } from '../utils/calculations';
 import { toInfoTable } from '../utils/format';
 import type { ChartVal } from '../utils/types';
@@ -117,7 +118,7 @@ export const CpuChart: FC<CpuChartProps> = ({
   const maxTemp = () =>
     Math.max(...(latestLoad?.map(({ temp }) => temp ?? 0) ?? []));
 
-  const finalTemp = config.cpu_temps_mode === 'max' ? maxTemp() : averageTemp();
+  const finalTemp = config.cpu.temps.mode === 'max' ? maxTemp() : averageTemp();
 
   return (
     <MultiChartContainer
@@ -130,6 +131,11 @@ export const CpuChart: FC<CpuChartProps> = ({
       exit="exit"
     >
       {chartData.map((chart, chartI) => (
+        // NOTE: In dev mode (React StrictMode), toggling the cores switch can leave
+        // these charts invisible (stuck at opacity 0 / scale 0.8), because the
+        // re-mounted containers (new key) never run their fade-in animation.
+        // This is a known dev-only issue (not caused by styling changes) and does
+        // not happen in production builds. Reload the page to get the charts back.
         <ChartContainer
           key={chartI.toString() + multiView?.toString()}
           variants={itemVariants}
@@ -150,12 +156,12 @@ export const CpuChart: FC<CpuChartProps> = ({
               : undefined
           }
           textRight={
-            config.enable_cpu_temps && chart.length > 1 && !multiView
+            config.cpu.temps.enabled && chart.length > 1 && !multiView
               ? `${
-                  (config.use_imperial
+                  (config.general.use_imperial
                     ? celsiusToFahrenheit(finalTemp).toFixed(1)
                     : finalTemp.toFixed(1)) || '?'
-                } ${config.use_imperial ? '°F' : '°C'}`
+                } ${config.general.use_imperial ? '°F' : '°C'}`
               : undefined
           }
           textOffset={textOffset}
@@ -188,32 +194,32 @@ type CpuWidgetProps = {
 export const CpuWidget: FC<CpuWidgetProps> = ({ load, data, config }) => {
   const theme = useTheme();
   const isMobile = useIsMobile();
-  const override = config.override;
+  const override = config.cpu.override;
 
   const [multiCore, setMultiCore] = useSetting('multiCore', false);
-  const showToggle = config.cpu_cores_toggle_mode === 'toggle';
+  const showToggle = config.cpu.cores_toggle_mode === 'toggle';
   const showMultiCore =
-    config.cpu_cores_toggle_mode === 'multi-core'
+    config.cpu.cores_toggle_mode === 'multi-core'
       ? true
-      : config.cpu_cores_toggle_mode === 'average'
+      : config.cpu.cores_toggle_mode === 'average'
         ? false
         : multiCore;
-  const frequency = override.cpu_frequency ?? data.frequency;
+  const frequency = override.frequency ?? data.frequency;
 
   return (
     <HardwareInfoContainer
       color={theme.colors.cpuPrimary}
       heading="Processor"
-      infos={toInfoTable(config.cpu_label_list, {
-        brand: { label: 'Brand', value: override.cpu_brand ?? data.brand },
-        model: { label: 'Model', value: override.cpu_model ?? data.model },
+      infos={toInfoTable(getEnabledItems(config.cpu.labels), {
+        brand: { label: 'Brand', value: override.brand ?? data.brand },
+        model: { label: 'Model', value: override.model ?? data.model },
         cores: {
           label: 'Cores',
-          value: (override.cpu_cores ?? data.cores)?.toString(),
+          value: (override.cores ?? data.cores)?.toString(),
         },
         threads: {
           label: 'Threads',
-          value: (override.cpu_threads ?? data.threads)?.toString(),
+          value: (override.threads ?? data.threads)?.toString(),
         },
         frequency: {
           label: 'Frequency',
@@ -233,7 +239,7 @@ export const CpuWidget: FC<CpuWidgetProps> = ({ load, data, config }) => {
       }
     >
       <CpuChart
-        showPercentages={config.always_show_percentages || isMobile}
+        showPercentages={config.general.always_show_percentages || isMobile}
         multiView={showMultiCore}
         config={config}
         load={load}

@@ -15,8 +15,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import styled, { useTheme } from 'styled-components';
 import { throttle } from 'throttle-debounce';
+import { useTheme } from '../theme/theme-provider';
 import type { ChartVal } from '../utils/types';
 import { ThemedText } from './text';
 
@@ -71,16 +71,6 @@ export const DefaultAreaChart: FC<DefaultAreaChartProps> = ({
     </AreaChart>
   );
 };
-
-const HoverLabel = styled(motion.p)`
-  color: ${(props) => props.theme.colors.text};
-  position: absolute;
-  z-index: 999;
-  pointer-events: none;
-  white-space: pre;
-  text-align: center;
-  line-height: 1.4;
-`;
 
 const getCoords = (
   pos: { x: number; y: number },
@@ -169,8 +159,9 @@ export const DefaultPieChart: FC<DefaultPieChartProps> = ({
   return (
     <>
       {label && (
-        <HoverLabel
+        <motion.p
           ref={labelRef}
+          className="pointer-events-none absolute z-999 text-center leading-[1.4] whitespace-pre text-fg"
           initial={{ ...coords, opacity: 0 }}
           animate={{
             ...coords,
@@ -181,7 +172,7 @@ export const DefaultPieChart: FC<DefaultPieChartProps> = ({
           }}
         >
           {label.label}
-        </HoverLabel>
+        </motion.p>
       )}
       <PieChart id={id} width={width} height={height}>
         <Pie
@@ -223,14 +214,6 @@ export const DefaultPieChart: FC<DefaultPieChartProps> = ({
     </>
   );
 };
-
-const ToolTipContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-`;
 
 export const VertBarStartLabel: FC<
   LabelProps & {
@@ -305,7 +288,9 @@ export const DefaultVertBarChart: FC<DefaultVertBarChartProps> = ({
       <Tooltip
         cursor={false}
         content={(x) => (
-          <ToolTipContainer>{tooltipRenderer(x as any)}</ToolTipContainer>
+          <div className="flex flex-col items-center justify-center gap-[5px]">
+            {tooltipRenderer(x as any)}
+          </div>
         )}
         wrapperStyle={{ outline: 'none' }}
       />

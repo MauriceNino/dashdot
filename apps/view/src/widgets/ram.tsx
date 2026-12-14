@@ -1,16 +1,16 @@
-import type { Config, RamInfo, RamLoad } from '@dashdot/common';
+import type { RamInfo, RamLoad } from '@dashdot/common';
+import { type Config, getEnabledItems } from '@dashdot/config';
 import { faMemory } from '@fortawesome/free-solid-svg-icons';
 import type { FC } from 'react';
-import { Tooltip, YAxis } from 'recharts';
-import { useTheme } from 'styled-components';
+import { YAxis } from 'recharts';
 import { DefaultAreaChart } from '../components/chart-components';
 import {
   ChartContainer,
   MultiChartContainer,
 } from '../components/chart-container';
 import { HardwareInfoContainer } from '../components/hardware-info-container';
-import { ThemedText } from '../components/text';
 import { useIsMobile } from '../services/mobile';
+import { useTheme } from '../theme/theme-provider';
 import { removeDuplicates } from '../utils/array-utils';
 import { bytePrettyPrint } from '../utils/calculations';
 import { toInfoTable } from '../utils/format';
@@ -60,13 +60,6 @@ export const RamChart: FC<RamChartProps> = ({
             renderTooltip={(val) => `${val.payload?.[0]?.value?.toFixed(1)} %`}
           >
             <YAxis hide={true} type="number" domain={[-5, 105]} />
-            <Tooltip
-              content={(x) => (
-                <ThemedText>
-                  {(x.payload?.[0]?.value as number)?.toFixed(1)} %
-                </ThemedText>
-              )}
-            />
           </DefaultAreaChart>
         )}
       ></ChartContainer>
@@ -83,20 +76,18 @@ type RamWidgetProps = {
 export const RamWidget: FC<RamWidgetProps> = ({ load, data, config }) => {
   const theme = useTheme();
   const isMobile = useIsMobile();
-  const override = config.override;
+  const override = config.ram.override;
 
   const brands = removeDuplicates(
-    override.ram_brand
-      ? [override.ram_brand]
-      : data.layout?.map((l) => l.brand),
+    override.brand ? [override.brand] : data.layout?.map((l) => l.brand),
   );
-  const size = override.ram_size ?? data.size;
+  const size = override.size ?? data.size;
   const types = removeDuplicates(
-    override.ram_type ? [override.ram_type] : data.layout?.map((l) => l.type),
+    override.type ? [override.type] : data.layout?.map((l) => l.type),
   );
   const frequencies = removeDuplicates(
-    override.ram_frequency
-      ? [override.ram_frequency]
+    override.frequency
+      ? [override.frequency]
       : data.layout?.map((l) => l.frequency).filter((c) => c && c !== 0),
   ).map((s) => `${s} MHz`);
 
@@ -104,7 +95,7 @@ export const RamWidget: FC<RamWidgetProps> = ({ load, data, config }) => {
     <HardwareInfoContainer
       color={theme.colors.ramPrimary}
       heading="Memory"
-      infos={toInfoTable(config.ram_label_list, {
+      infos={toInfoTable(getEnabledItems(config.ram.labels), {
         brand: {
           label: brands.length > 1 ? 'Brands' : 'Brand',
           value: brands.join(', '),
@@ -123,7 +114,7 @@ export const RamWidget: FC<RamWidgetProps> = ({ load, data, config }) => {
       icon={faMemory}
     >
       <RamChart
-        showPercentages={config.always_show_percentages || isMobile}
+        showPercentages={config.general.always_show_percentages || isMobile}
         load={load}
         data={data}
       />

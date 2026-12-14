@@ -1,12 +1,6 @@
-"use client"
+'use client';
 
-import {
-  Cpu,
-  Github,
-  Layout,
-  Monitor,
-  ShieldCheck,
-} from 'lucide-react';
+import { Cpu, Github, Layout, Monitor, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
 import { twMerge } from 'tailwind-merge';
 import { CopyToClipboard } from '@/components/copy-to-clipboard';
@@ -182,8 +176,8 @@ export default function HomePage() {
                   theme === 'light' ? 'text-gray-600' : 'text-gray-400',
                 )}
               >
-                Written in React and Node.js with a focus on responsiveness.
-                Get real-time insights without any lag, even on low-end hardware.
+                Written in React and Node.js with a focus on responsiveness. Get
+                real-time insights without any lag, even on low-end hardware.
               </p>
             </div>
 
