@@ -27,6 +27,9 @@
     "test": {
       "dependsOn": ["^test"]
     },
+    "types:check": {
+      "dependsOn": ["^types:check"]
+    },
     "dev": {
       "cache": false,
       "persistent": true

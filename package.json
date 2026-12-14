@@ -25,6 +25,7 @@
     "dev:docker": "docker compose -p dashdot_dev -f ./docker/docker-compose.dev.yml up --build --remove-orphans",
     "dev:docker:proxy": "docker compose -p dashdot_dev -f ./docker/docker-compose.proxy.yml up --build --remove-orphans",
     "test": "turbo run test",
+    "types:check": "turbo run types:check --filter=!@dashdot/docs",
     "lint": "biome check",
     "fix": "biome check --write",
     "postinstall": "husky install"
@@ -127,6 +128,6 @@
     "packages/*"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   }
 }

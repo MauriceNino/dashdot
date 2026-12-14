@@ -11,5 +11,8 @@
   },
   "dependencies": {
     "@dashdot/config": "*"
+  },
+  "scripts": {
+    "types:check": "tsc --noEmit"
   }
 }

@@ -6,19 +6,31 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       # SETUP
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: "25.x"
+          node-version: "24.x"
           cache: "yarn"
 
       # TEST
       - run: yarn --immutable
+      - run: yarn lint
+      - run: yarn types:check
       - run: yarn test
       - run: yarn build

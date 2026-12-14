@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build"
+    "build": "tsc -b && vite build",
+    "types:check": "tsc -b"
   },
   "dependencies": {
     "@dashdot/common": "*",

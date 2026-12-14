@@ -8,7 +8,8 @@
     "build": "esbuild src/index.ts --bundle --platform=node --outfile=dist/index.cjs --sourcemap",
     "build:watch": "yarn build --watch",
     "start": "node dist/index.cjs",
-    "test": "NODE_OPTIONS=--experimental-vm-modules jest"
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "types:check": "tsc --noEmit"
   },
   "dependencies": {
     "@dashdot/common": "*",
