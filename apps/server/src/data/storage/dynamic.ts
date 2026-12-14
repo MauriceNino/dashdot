@@ -142,7 +142,7 @@ export class DynamicStorageMapper {
   private getSizesForBlocks(deviceBlocks: Block[]) {
     const isHost = deviceBlocks.some(({ mount }) => this.isRootMount(mount));
 
-    return this.validSizes.filter((size) =>
+    const matching = this.validSizes.filter((size) =>
       deviceBlocks.some((block) => {
         const matchedByMount =
           size.mount &&
@@ -155,6 +155,8 @@ export class DynamicStorageMapper {
         return matchedByMount || matchedByDevice || matchedByHost;
       }),
     );
+
+    return uniqueFileSystems(matching);
   }
 
   private getUsedSize(sizes: Size[], deviceBlocks: Block[], diskSize: number) {

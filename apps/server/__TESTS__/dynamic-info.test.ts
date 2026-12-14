@@ -127,6 +127,59 @@ describe('Dynamic Info', () => {
     });
   });
 
+  describe('Storage with detected mounts', () => {
+    it('counts a file system mounted multiple times once', () => {
+      const blocks = [
+        { name: 'nvme0n1', type: 'disk', mount: '', device: '/dev/nvme0n1' },
+        {
+          name: 'nvme0n1p1',
+          type: 'part',
+          fsType: 'vfat',
+          mount: '/mnt/host/boot',
+          device: '/dev/nvme0n1',
+        },
+        {
+          name: 'nvme0n1p2',
+          type: 'part',
+          fsType: 'btrfs',
+          mount: '/mnt/host/var/tmp',
+          device: '/dev/nvme0n1',
+        },
+      ] as TestCase['blocks'];
+      // A btrfs file system with a mount per subvolume, each of which reports
+      // the usage of the whole file system
+      const subvolume = (mount: string) => ({
+        fs: '/dev/nvme0n1p2',
+        type: 'btrfs',
+        mount,
+        size: 990,
+        used: 170,
+      });
+      const sizes = [
+        subvolume('/mnt/host'),
+        subvolume('/mnt/host/home'),
+        subvolume('/mnt/host/var/log'),
+        subvolume('/mnt/host/var/tmp'),
+        {
+          fs: '/dev/nvme0n1p1',
+          type: 'vfat',
+          mount: '/mnt/host/boot',
+          size: 4,
+          used: 1,
+        },
+      ] as TestCase['sizes'];
+
+      const output = new DynamicStorageMapper(
+        false,
+        [{ size: 1000, disks: [{ device: 'nvme0n1', brand: '', type: '' }] }],
+        blocks,
+        sizes,
+      ).getMappedLayout();
+      // used + space not covered by the partitions
+      expect(output).to.deep.equal([170 + 1 + 6]);
+    });
+  });
+
   describe('Storage with configured mounts', () => {
     it('only counts the configured mounts', () => {
       const sizes = [
