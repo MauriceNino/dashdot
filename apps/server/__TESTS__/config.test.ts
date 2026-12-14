@@ -95,6 +95,7 @@ describe('Config', () => {
       expect(config.cpu.widget.poll_interval).to.equal(500);
       expect(config.cpu.temps.enabled).to.equal(true);
       expect(config.ram.widget.poll_interval).to.equal(1000);
+      expect(config.general.color_scheme).to.equal('auto');
     });
 
     it('gets missing options added, keeping values and comments', () => {

@@ -288,6 +288,11 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
       'Where to show the version number of your dash. instance: on the bottom right of the page, on hover of the GitHub icon, or not at all.',
       'icon_hover',
     ),
+    color_scheme: oneOf(
+      ['auto', 'light', 'dark'],
+      'The color scheme of the dashboard. `auto` follows the system setting and lets visitors switch between light and dark mode. `light` and `dark` force that color scheme and hide the switch.',
+      'auto',
+    ),
     use_imperial: boolean(
       'Shows any units in the imperial system, instead of the default metric.',
       false,

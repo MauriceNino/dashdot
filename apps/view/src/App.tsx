@@ -4,6 +4,7 @@ import { useColorScheme } from 'use-color-scheme';
 import { MainWidgetContainer } from './components/main-widget-container';
 import { SingleWidgetChart } from './components/single-widget-chart';
 import { MobileContextProvider } from './services/mobile';
+import { usePageData } from './services/page-data';
 import { useQuery } from './services/query-params';
 import { useSetting } from './services/settings';
 import { darkTheme, lightTheme, type Theme } from './theme/theme';
@@ -33,9 +34,12 @@ export const App: FC = () => {
   const { scheme } = useColorScheme();
   const [darkMode] = useSetting('darkMode', scheme === 'dark');
   const query = useQuery();
+  const { config } = usePageData();
+  const colorScheme = config?.general.color_scheme ?? 'auto';
 
   const theme = useMemo(() => {
-    const baseTheme = darkMode ? darkTheme : lightTheme;
+    const useDark = colorScheme === 'auto' ? darkMode : colorScheme === 'dark';
+    const baseTheme = useDark ? darkTheme : lightTheme;
 
     if (query.singleWidget) {
       const queryTheme = query.overrideTheme
@@ -52,7 +56,7 @@ export const App: FC = () => {
     }
 
     return baseTheme;
-  }, [darkMode, query]);
+  }, [darkMode, colorScheme, query]);
 
   useLayoutEffect(() => {
     const meta = document.querySelector('meta[name="color-scheme"]');

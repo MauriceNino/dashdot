@@ -164,11 +164,13 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
         )}
       </div>
 
-      <WidgetSwitch
-        label="Dark Mode"
-        checked={darkMode}
-        onChange={() => setDarkMode(!darkMode)}
-      />
+      {config.general.color_scheme === 'auto' && (
+        <WidgetSwitch
+          label="Dark Mode"
+          checked={darkMode}
+          onChange={() => setDarkMode(!darkMode)}
+        />
+      )}
 
       <ThemedText className="mt-[31px] mb-[15px] flex w-full flex-row flex-wrap items-end justify-center gap-x-[15px] text-[2rem]">
         {config.os.host.show && host ? (
