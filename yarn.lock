@@ -1586,7 +1586,7 @@ __metadata:
     "@dashdot/typescript-config": "npm:*"
     dedent: "npm:1.7.2"
     esbuild: "npm:0.28.2"
-    systeminformation: "npm:5.33.16"
+    systeminformation: "npm:5.33.34"
     yargs: "npm:18.2.1"
   languageName: unknown
   linkType: soft
@@ -1675,7 +1675,7 @@ __metadata:
     nodemon: "npm:3.1.14"
     rxjs: "npm:7.8.2"
     socket.io: "npm:4.8.4"
-    systeminformation: "npm:5.33.16"
+    systeminformation: "npm:5.33.34"
     ts-jest: "npm:29.4.15"
     ts-node: "npm:10.9.2"
     typescript: "npm:5.9.3"
@@ -21076,12 +21076,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"systeminformation@npm:5.33.16":
-  version: 5.33.16
-  resolution: "systeminformation@npm:5.33.16"
+"systeminformation@npm:5.33.34":
+  version: 5.33.34
+  resolution: "systeminformation@npm:5.33.34"
   bin:
     systeminformation: lib/cli.js
-  checksum: 10/f2c41bebab5e864e781f0f30ab5fc48ddc65e6781da60d2027a2bba33adf16ebcecf450d8d62aa6a831afc4203a545eabece45eeea86c96b80fcc5125577ac14
+  checksum: 10/834dc995fea633d02c29201501c70c3c0052824b20fd93dc07888b64d0191eb0eb29650e6bdb447c8bcc713c50d50578cd077185ff4c205b901333828888b0fb
   conditions: (os=darwin | os=linux | os=win32 | os=freebsd | os=openbsd | os=netbsd | os=sunos | os=android)
   languageName: node
   linkType: hard

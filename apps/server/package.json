@@ -24,7 +24,7 @@
     "node-cron": "4.2.1",
     "rxjs": "7.8.2",
     "socket.io": "4.8.4",
-    "systeminformation": "5.33.16",
+    "systeminformation": "5.33.34",
     "yaml": "2.8.2"
   },
   "devDependencies": {
