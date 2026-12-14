@@ -48,13 +48,15 @@ jobs:
             echo "version=0.0.0-${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
           fi
 
+  # Docker's reusable workflow builds every platform natively on its own runner (emulating
+  # arm64 with QEMU is slow and crashes with illegal instructions) and merges them into one image
   image:
     name: Image (${{ matrix.name }})
     needs: [test, version]
-    runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
+      packages: write # push to ghcr.io
+      id-token: write # sign the provenance and cache entries
     strategy:
       fail-fast: false
       matrix:
@@ -67,67 +69,53 @@ jobs:
             file: docker/Dockerfile.nvidia
             prefix: nvidia-
             latest-tag: nvidia
-    steps:
-      - uses: actions/checkout@v6
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: true
+      file: ${{ matrix.file }}
+      target: prod
+      platforms: linux/amd64,linux/arm64
+      build-args: |
+        VERSION=${{ needs.version.outputs.version }}
+        BUILDHASH=${{ github.sha }}
+      cache: true
+      cache-mode: max
+      cache-scope: ${{ matrix.name }}
+      meta-images: |
+        ghcr.io/mauricenino/dashdot
+        mauricenino/dashdot
+      set-meta-labels: true
+      meta-labels: |
+        org.opencontainers.image.title="dash."
+        org.opencontainers.image.description="dash. - a modern server dashboard"
+        org.opencontainers.image.authors="MauriceNino <mauriceprivat98@gmail.com>"
+        org.opencontainers.image.url=https://github.com/MauriceNino/dashdot
+        org.opencontainers.image.source=https://github.com/MauriceNino/dashdot
+        org.opencontainers.image.licenses=MIT
+      # Set `latest` explicitly below, otherwise the nvidia image would claim it too
+      meta-flavor: latest=false
+      # A `v*` tag push is a release, and a tag with a `-` (e.g. `v1.0.0-rc.1`) a pre-release
+      meta-tags: |
+        # Releases: 1.2.3, 1.2, 1 (pre-releases only get the full version)
+        type=semver,pattern={{version}},prefix=${{ matrix.prefix }},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+        type=semver,pattern={{major}}.{{minor}},prefix=${{ matrix.prefix }},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+        type=semver,pattern={{major}},prefix=${{ matrix.prefix }},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+        # Stable releases: latest / nvidia
+        type=raw,value=${{ matrix.latest-tag }},enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
+        # Every commit on main: dev, and sha-<commit> to pin one
+        type=raw,value=dev,prefix=${{ matrix.prefix }},enable=${{ github.ref == 'refs/heads/main' }}
+        type=sha,prefix=${{ matrix.prefix }}sha-,enable=${{ github.ref == 'refs/heads/main' }}
+        # Other branches: the branch name
+        type=ref,event=branch,prefix=${{ matrix.prefix }},enable=${{ startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/main' }}
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/login-action@v3
-        with:
+        - registry: docker.io
           username: mauricenino
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: docker/metadata-action@v5
-        id: meta
-        env:
-          # A `v*` tag push is a release, and a tag with a `-` (e.g. `v1.0.0-rc.1`) a pre-release
-          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
-          IS_STABLE: ${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
-          IS_MAIN: ${{ github.ref == 'refs/heads/main' }}
-          IS_BRANCH: ${{ startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/main' }}
-          PREFIX: ${{ matrix.prefix }}
-        with:
-          images: |
-            ghcr.io/mauricenino/dashdot
-            mauricenino/dashdot
-          labels: |
-            org.opencontainers.image.title="dash."
-            org.opencontainers.image.description="dash. - a modern server dashboard"
-            org.opencontainers.image.authors="MauriceNino <mauriceprivat98@gmail.com>"
-            org.opencontainers.image.url=https://github.com/MauriceNino/dashdot
-            org.opencontainers.image.source=https://github.com/MauriceNino/dashdot
-            org.opencontainers.image.licenses=MIT
-          # Set `latest` explicitly below, otherwise the nvidia image would claim it too
-          flavor: latest=false
-          tags: |
-            # Releases: 1.2.3, 1.2, 1 (pre-releases only get the full version)
-            type=semver,pattern={{version}},prefix=${{ env.PREFIX }},enable=${{ env.IS_RELEASE }}
-            type=semver,pattern={{major}}.{{minor}},prefix=${{ env.PREFIX }},enable=${{ env.IS_RELEASE }}
-            type=semver,pattern={{major}},prefix=${{ env.PREFIX }},enable=${{ env.IS_RELEASE }}
-            # Stable releases: latest / nvidia
-            type=raw,value=${{ matrix.latest-tag }},enable=${{ env.IS_STABLE }}
-            # Every commit on main: dev, and sha-<commit> to pin one
-            type=raw,value=dev,prefix=${{ env.PREFIX }},enable=${{ env.IS_MAIN }}
-            type=sha,prefix=${{ env.PREFIX }}sha-,enable=${{ env.IS_MAIN }}
-            # Other branches: the branch name
-            type=ref,event=branch,prefix=${{ env.PREFIX }},enable=${{ env.IS_BRANCH }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ${{ matrix.file }}
-          platforms: linux/amd64,linux/arm64/v8
-          target: prod
-          push: true
-          build-args: |
-            VERSION=${{ needs.version.outputs.version }}
-            BUILDHASH=${{ github.sha }}
-          labels: ${{ steps.meta.outputs.labels }}
-          tags: ${{ steps.meta.outputs.tags }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   # Create the GitHub Release (notes are generated from commit messages)
   release:
