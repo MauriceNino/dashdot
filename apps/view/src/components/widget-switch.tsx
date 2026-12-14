@@ -1,18 +1,5 @@
 import { Switch } from 'antd';
-import styled from 'styled-components';
 import { ThemedText } from './text';
-
-const SwitchContainer = styled.div`
-  position: absolute;
-  right: 25px;
-  top: 25px;
-  z-index: 2;
-
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 15px;
-`;
 
 type WidgetSwitchProps = {
   label?: string;
@@ -25,8 +12,8 @@ export const WidgetSwitch = ({
   checked,
   onChange,
 }: WidgetSwitchProps) => (
-  <SwitchContainer>
+  <div className="absolute top-[25px] right-[25px] z-2 flex flex-row items-center gap-[15px]">
     <ThemedText>{label}</ThemedText>
     <Switch checked={checked} onChange={onChange} title={label} />
-  </SwitchContainer>
+  </div>
 );

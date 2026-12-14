@@ -1,3 +1,29 @@
+@layer theme, base, components, utilities;
+
+/*
+ * Tailwind without its preflight: the app keeps its own reset (see below),
+ * which keeps e.g. inline svgs/images exactly as they were before.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/*
+ * Theme colors. These are the defaults (dark theme), the real values are
+ * set at runtime by the ThemeProvider (the theme can change via settings and
+ * query params). Use them as `bg-surface`, `text-fg`, `border-fg/20`, ...
+ */
+@theme static {
+  /* All spacing utilities are px-based (p-5 = 20px), like the old styles */
+  --spacing: 4px;
+
+  --color-primary: #775a9e;
+  --color-secondary: #434047;
+  --color-error: #f44336;
+  --color-surface: #212121;
+  --color-background: #4f4f4f;
+  --color-fg: #fafafa;
+}
+
 @font-face {
   font-family: "Inter";
   font-style: normal;
@@ -5,133 +31,204 @@
   src: url(/Inter.ttf) format("woff2");
 }
 
-body {
-  margin: 0;
-  font-family: "Inter", sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@layer base {
+  body {
+    margin: 0;
+    font-family: "Inter", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html,
+  body,
+  div,
+  span,
+  applet,
+  object,
+  iframe,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  blockquote,
+  pre,
+  a,
+  abbr,
+  acronym,
+  address,
+  big,
+  cite,
+  code,
+  del,
+  dfn,
+  em,
+  img,
+  ins,
+  kbd,
+  q,
+  s,
+  samp,
+  small,
+  strike,
+  strong,
+  sub,
+  sup,
+  tt,
+  var,
+  b,
+  u,
+  i,
+  center,
+  dl,
+  dt,
+  dd,
+  ol,
+  ul,
+  li,
+  fieldset,
+  form,
+  label,
+  legend,
+  table,
+  caption,
+  tbody,
+  tfoot,
+  thead,
+  tr,
+  th,
+  td,
+  article,
+  aside,
+  canvas,
+  details,
+  embed,
+  figure,
+  figcaption,
+  footer,
+  header,
+  hgroup,
+  menu,
+  nav,
+  output,
+  ruby,
+  section,
+  summary,
+  time,
+  mark,
+  audio,
+  video {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 100%;
+    vertical-align: baseline;
+    box-sizing: border-box;
+  }
+  /* HTML5 display-role reset for older browsers */
+  article,
+  aside,
+  details,
+  figcaption,
+  figure,
+  footer,
+  header,
+  hgroup,
+  menu,
+  nav,
+  section {
+    display: block;
+  }
+  body {
+    line-height: 1;
+  }
+  ol,
+  ul {
+    list-style: none;
+  }
+  blockquote,
+  q {
+    quotes: none;
+  }
+  blockquote:before,
+  blockquote:after,
+  q:before,
+  q:after {
+    content: none;
+  }
+  table {
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
 }
 
-html,
-body,
-div,
-span,
-applet,
-object,
-iframe,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-p,
-blockquote,
-pre,
-a,
-abbr,
-acronym,
-address,
-big,
-cite,
-code,
-del,
-dfn,
-em,
-img,
-ins,
-kbd,
-q,
-s,
-samp,
-small,
-strike,
-strong,
-sub,
-sup,
-tt,
-var,
-b,
-u,
-i,
-center,
-dl,
-dt,
-dd,
-ol,
-ul,
-li,
-fieldset,
-form,
-label,
-legend,
-table,
-caption,
-tbody,
-tfoot,
-thead,
-tr,
-th,
-td,
-article,
-aside,
-canvas,
-details,
-embed,
-figure,
-figcaption,
-footer,
-header,
-hgroup,
-menu,
-nav,
-output,
-ruby,
-section,
-summary,
-time,
-mark,
-audio,
-video {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  font-size: 100%;
-  vertical-align: baseline;
-  box-sizing: border-box;
-}
-/* HTML5 display-role reset for older browsers */
-article,
-aside,
-details,
-figcaption,
-figure,
-footer,
-header,
-hgroup,
-menu,
-nav,
-section {
-  display: block;
-}
+/* Page background */
 body {
-  line-height: 1;
+  background-color: var(--color-background);
+  height: 100vh;
+  width: 100vw;
 }
-ol,
-ul {
-  list-style: none;
+
+#root {
+  width: 100%;
+  height: 100%;
+
+  background:
+    radial-gradient(
+      circle at 10% 10%,
+      color-mix(in srgb, var(--color-secondary) 40%, transparent) 10%,
+      transparent 10.2%
+    ),
+    radial-gradient(circle at 10% 10%, #ffffff 10%, transparent 10.2%),
+    radial-gradient(
+      circle at 90% 85%,
+      color-mix(in srgb, var(--color-primary) 40%, transparent) 20%,
+      transparent 20.2%
+    ),
+    radial-gradient(circle at 90% 85%, white 20%, transparent 20.2%),
+    linear-gradient(200deg, var(--color-primary) 0%, var(--color-secondary) 60%);
+
+  transition: background 0.5s ease;
+  background-attachment: fixed;
 }
-blockquote,
-q {
-  quotes: none;
+
+.dark #root {
+  background:
+    radial-gradient(
+      circle at 10% 10%,
+      var(--color-primary) 10%,
+      transparent 10.5%
+    ),
+    radial-gradient(
+      circle at 110% 90%,
+      var(--color-secondary) 30%,
+      transparent 30.5%
+    ),
+    linear-gradient(290deg, var(--color-primary) 0%, var(--color-secondary) 40%);
+
+  /* The shorthand above resets the attachment */
+  background-attachment: fixed;
 }
-blockquote:before,
-blockquote:after,
-q:before,
-q:after {
-  content: none;
+
+/* Single widget view (iframe/OBS use): no background at all */
+.transparent-bg body {
+  background-color: transparent;
 }
-table {
-  border-collapse: collapse;
-  border-spacing: 0;
+
+.transparent-bg #root {
+  background: transparent;
+  background-attachment: fixed;
+}
+
+/* Ant Design overrides */
+.ant-switch {
+  background-color: rgba(0, 0, 0, 0.25);
+  background-image: unset;
+}
+
+.ant-btn {
+  background: var(--color-background);
+  border: none;
 }

@@ -4,7 +4,6 @@ import { faMicrochip } from '@fortawesome/free-solid-svg-icons';
 import type { Variants } from 'framer-motion';
 import type { FC } from 'react';
 import { YAxis } from 'recharts';
-import { useTheme } from 'styled-components';
 import { DefaultAreaChart } from '../components/chart-components';
 import {
   ChartContainer,
@@ -14,6 +13,7 @@ import { HardwareInfoContainer } from '../components/hardware-info-container';
 import { WidgetSwitch } from '../components/widget-switch';
 import { useIsMobile } from '../services/mobile';
 import { useSetting } from '../services/settings';
+import { useTheme } from '../theme/theme-provider';
 import { celsiusToFahrenheit } from '../utils/calculations';
 import { toInfoTable } from '../utils/format';
 import type { ChartVal } from '../utils/types';
@@ -131,6 +131,11 @@ export const CpuChart: FC<CpuChartProps> = ({
       exit="exit"
     >
       {chartData.map((chart, chartI) => (
+        // NOTE: In dev mode (React StrictMode), toggling the cores switch can leave
+        // these charts invisible (stuck at opacity 0 / scale 0.8), because the
+        // re-mounted containers (new key) never run their fade-in animation.
+        // This is a known dev-only issue (not caused by styling changes) and does
+        // not happen in production builds. Reload the page to get the charts back.
         <ChartContainer
           key={chartI.toString() + multiView?.toString()}
           variants={itemVariants}

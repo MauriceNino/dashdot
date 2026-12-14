@@ -1,13 +1,12 @@
-import type { Transient } from '@dashdot/common';
 import { getEnabledItems } from '@dashdot/config';
 import { motion, type Variants } from 'framer-motion';
 import { type FC, useEffect } from 'react';
 import SimpleBar from 'simplebar-react';
 import 'simplebar-react/dist/simplebar.min.css';
-import { default as styled } from 'styled-components';
 import { GlassPane } from '../components/glass-pane';
 import { useIsMobile } from '../services/mobile';
 import { usePageData } from '../services/page-data';
+import { cn } from '../utils/cn';
 import { CpuWidget } from '../widgets/cpu';
 import { ErrorWidget } from '../widgets/error';
 import { GpuWidget } from '../widgets/gpu';
@@ -36,36 +35,17 @@ const itemVariants: Variants = {
   },
 };
 
-const ContentContainer = styled.div<Transient<{ mobile: boolean }>>`
-  width: 100vw;
-  max-width: 100%;
-  min-height: 100vh;
-  /* prettier-ignore */
-  padding: ${({ $mobile }) => ($mobile ? '50px' : '7vh')} ${({ $mobile }) =>
-    $mobile ? '25px' : '4vw'};
-  display: flex;
-`;
+const getContentClasses = (isMobile: boolean) =>
+  cn(
+    'flex min-h-screen w-screen max-w-full',
+    isMobile ? 'px-[25px] py-[50px]' : 'px-[4vw] py-[7vh]',
+  );
 
-const FlexContainer = styled(motion.div)<Transient<{ mobile: boolean }>>`
-  width: 100%;
-  min-height: 100%;
-  display: flex;
-  flex-flow: row wrap;
-  column-gap: 40px;
-  row-gap: ${({ $mobile }) => ($mobile ? '40px' : '70px')};
-`;
-
-const ErrorContainer = styled(motion.div)<Transient<{ mobile: boolean }>>`
-  width: 100%;
-  min-height: 100%;
-  display: flex;
-  flex-flow: row wrap;
-  column-gap: 40px;
-  row-gap: ${({ $mobile }) => ($mobile ? '40px' : '70px')};
-
-  justify-content: center;
-  align-items: center;
-`;
+const getFlexClasses = (isMobile: boolean) =>
+  cn(
+    'flex min-h-full w-full flex-row flex-wrap gap-x-[40px]',
+    isMobile ? 'gap-y-[40px]' : 'gap-y-[70px]',
+  );
 
 export const MainWidgetContainer: FC = () => {
   const isMobile = useIsMobile();
@@ -98,19 +78,22 @@ export const MainWidgetContainer: FC = () => {
   if (error) {
     return (
       <SimpleBar style={{ height: '100%' }}>
-        <ContentContainer $mobile={isMobile}>
-          <ErrorContainer
+        <div className={getContentClasses(isMobile)}>
+          <motion.div
+            className={cn(
+              getFlexClasses(isMobile),
+              'items-center justify-center',
+            )}
             variants={containerVariants}
             initial="initial"
             animate="animate"
             exit="exit"
-            $mobile={isMobile}
           >
             <GlassPane variants={itemVariants} grow={0} minWidth={500}>
               <ErrorWidget errorText={error.text} />
             </GlassPane>
-          </ErrorContainer>
-        </ContentContainer>
+          </motion.div>
+        </div>
       </SimpleBar>
     );
   }
@@ -163,9 +146,9 @@ export const MainWidgetContainer: FC = () => {
 
   return (
     <SimpleBar style={{ height: '100%' }}>
-      <ContentContainer $mobile={isMobile}>
-        <FlexContainer
-          $mobile={isMobile}
+      <div className={getContentClasses(isMobile)}>
+        <motion.div
+          className={getFlexClasses(isMobile)}
           variants={containerVariants}
           initial="initial"
           animate="animate"
@@ -192,20 +175,14 @@ export const MainWidgetContainer: FC = () => {
               </GlassPane>
             );
           })}
-        </FlexContainer>
+        </motion.div>
 
         {config.general.show_dash_version === 'bottom_right' && (
-          <ThemedText
-            style={{
-              position: 'fixed',
-              right: '10px',
-              bottom: '10px',
-            }}
-          >
+          <ThemedText className="fixed right-[10px] bottom-[10px]">
             {osData?.dash_version}
           </ThemedText>
         )}
-      </ContentContainer>
+      </div>
     </SimpleBar>
   );
 };

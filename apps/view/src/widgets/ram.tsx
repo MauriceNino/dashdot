@@ -2,16 +2,15 @@ import type { RamInfo, RamLoad } from '@dashdot/common';
 import { type Config, getEnabledItems } from '@dashdot/config';
 import { faMemory } from '@fortawesome/free-solid-svg-icons';
 import type { FC } from 'react';
-import { Tooltip, YAxis } from 'recharts';
-import { useTheme } from 'styled-components';
+import { YAxis } from 'recharts';
 import { DefaultAreaChart } from '../components/chart-components';
 import {
   ChartContainer,
   MultiChartContainer,
 } from '../components/chart-container';
 import { HardwareInfoContainer } from '../components/hardware-info-container';
-import { ThemedText } from '../components/text';
 import { useIsMobile } from '../services/mobile';
+import { useTheme } from '../theme/theme-provider';
 import { removeDuplicates } from '../utils/array-utils';
 import { bytePrettyPrint } from '../utils/calculations';
 import { toInfoTable } from '../utils/format';
@@ -61,13 +60,6 @@ export const RamChart: FC<RamChartProps> = ({
             renderTooltip={(val) => `${val.payload?.[0]?.value?.toFixed(1)} %`}
           >
             <YAxis hide={true} type="number" domain={[-5, 105]} />
-            <Tooltip
-              content={(x) => (
-                <ThemedText>
-                  {(x.payload?.[0]?.value as number)?.toFixed(1)} %
-                </ThemedText>
-              )}
-            />
           </DefaultAreaChart>
         )}
       ></ChartContainer>

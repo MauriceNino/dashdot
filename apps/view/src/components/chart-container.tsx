@@ -1,78 +1,67 @@
-import type { Transient } from '@dashdot/common';
 import { motion } from 'framer-motion';
-import { forwardRef, type ReactElement } from 'react';
+import {
+  type CSSProperties,
+  createContext,
+  forwardRef,
+  type HTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+  useContext,
+} from 'react';
 import { BeatLoader } from 'react-spinners';
-import styled, { useTheme } from 'styled-components';
 import { useIsMobile } from '../services/mobile';
+import { useTheme } from '../theme/theme-provider';
+import { cn } from '../utils/cn';
 import { AutoSizer } from './auto-sizer';
 
-type ContainerProps = Transient<{
-  edges: [boolean, boolean, boolean, boolean];
-  loading: boolean;
-}>;
-const Container = styled.div<ContainerProps>`
-  position: relative;
-  display: flex;
+type Edges = [boolean, boolean, boolean, boolean];
 
-  min-width: 0;
-  background-color: ${({ theme }) => theme.colors.surface};
-  border-radius: ${({ $edges: [top, right, bottom, left] }) =>
-    `${top ? '25px' : '10px'} ${right ? '25px' : '10px'} ${
-      bottom ? '25px' : '10px'
-    } ${left ? '25px' : '10px'}`};
-  z-index: auto;
+/**
+ * Set by the single widget view (fullscreen charts, e.g. for iframes), where
+ * the charts fill the screen and radius and gap can be customized.
+ */
+export const SingleWidgetLayoutContext = createContext<
+  { radius: string; gap: string } | undefined
+>(undefined);
 
-  transition: background-color 0.3s ease;
-  align-items: center;
-  justify-content: center;
+// Class names are spelled out in full, so that Tailwind can detect them
+const getCornerClasses = ([top, right, bottom, left]: Edges) =>
+  cn(
+    top ? 'rounded-tl-[25px]' : 'rounded-tl-[10px]',
+    right ? 'rounded-tr-[25px]' : 'rounded-tr-[10px]',
+    bottom ? 'rounded-br-[25px]' : 'rounded-br-[10px]',
+    left ? 'rounded-bl-[25px]' : 'rounded-bl-[10px]',
+  );
 
-  > div {
-    overflow: hidden;
-    ${({ $edges: [top, right, bottom, left], $loading }) =>
-      !$loading &&
-      `
-    position: absolute;
-    border-radius: ${`${top ? '25px' : '10px'} ${right ? '25px' : '10px'} ${
-      bottom ? '25px' : '10px'
-    } ${left ? '25px' : '10px'}`};
-    `}
-  }
-
-  &:before {
-    content: '';
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    left: 0;
-    top: 0;
-    border-radius: inherit;
-    box-shadow: -13px -13px 35px 0px rgba(0, 0, 0, 0.15);
-    z-index: -1;
-  }
-`;
-
-type StatTextProps = Transient<{
+type StatTextProps = {
   float: 'left' | 'right';
   offset?: string;
   size?: string;
-}>;
-const StatText = styled.p<StatTextProps>`
-  position: absolute;
-  top: 0;
-  ${({ $float }) => ($float === 'left' ? 'left: 0' : 'right: 0')};
-  ${({ $float, $offset }) =>
-    $float === 'left'
-      ? `margin-left: ${$offset ?? 'min(13%, 30px)'}`
-      : `margin-right: ${$offset ?? 'min(13%, 30px)'}`};
-  margin-top: ${({ $offset }) => $offset ?? 'min(13%, 30px)'};
-  font-size: ${({ $size }) => $size ?? 'unset'};
-  z-index: 2;
-  color: ${({ theme }) => theme.colors.text}AA;
-`;
+  children?: ReactNode;
+};
+const StatText = ({ float, offset, size, children }: StatTextProps) => {
+  const margin = offset ?? 'min(13%, 30px)';
+
+  return (
+    <p
+      className={cn(
+        'absolute top-0 z-2 text-fg/[66.67%]',
+        float === 'left' ? 'left-0' : 'right-0',
+      )}
+      style={{
+        [float === 'left' ? 'marginLeft' : 'marginRight']: margin,
+        marginTop: margin,
+        fontSize: size,
+      }}
+    >
+      {children}
+    </p>
+  );
+};
 
 type ChartContainerProps = {
   contentLoaded: boolean;
-  edges?: [boolean, boolean, boolean, boolean];
+  edges?: Edges;
   textLeft?: string;
   textRight?: string;
   textOffset?: string;
@@ -83,33 +72,45 @@ type ChartContainerProps = {
 export const ChartContainer = motion(
   forwardRef<HTMLDivElement, ChartContainerProps>((props, ref) => {
     const theme = useTheme();
+    const single = useContext(SingleWidgetLayoutContext);
+    const corners = single
+      ? undefined
+      : getCornerClasses(props.edges ?? [true, true, true, true]);
+    const radiusStyle = single ? { borderRadius: single.radius } : undefined;
 
     return (
-      <Container
+      <div
         ref={ref}
-        $edges={props.edges ?? [true, true, true, true]}
-        $loading={!props.contentLoaded}
+        className={cn(
+          'relative flex min-w-0 items-center justify-center bg-surface transition-[background-color] duration-300 ease-[ease]',
+          // Soft shadow behind the container
+          "before:absolute before:top-0 before:left-0 before:-z-1 before:h-full before:w-full before:rounded-[inherit] before:content-['']",
+          corners,
+          single
+            ? 'before:[box-shadow:none]'
+            : 'before:shadow-[-13px_-13px_35px_0px_rgba(0,0,0,0.15)]',
+        )}
+        style={radiusStyle}
       >
         {props.contentLoaded ? (
           <>
             <StatText
-              $float="left"
-              $offset={props.textOffset}
-              $size={props.textSize}
+              float="left"
+              offset={props.textOffset}
+              size={props.textSize}
             >
               {props.textLeft}
             </StatText>
             <StatText
-              $float="right"
-              $offset={props.textOffset}
-              $size={props.textSize}
+              float="right"
+              offset={props.textOffset}
+              size={props.textSize}
             >
               {props.textRight}
             </StatText>
             <AutoSizer
-              style={{
-                overflow: 'hidden',
-              }}
+              className={cn('absolute overflow-hidden', corners)}
+              style={{ overflow: 'hidden', ...radiusStyle }}
             >
               {(size) =>
                 props.renderChart({
@@ -122,7 +123,7 @@ export const ChartContainer = motion(
         ) : (
           <BeatLoader color={theme.colors.background} />
         )}
-      </Container>
+      </div>
     );
   }),
 );
@@ -131,44 +132,44 @@ type MultiChartContainerProps = {
   columns?: number;
   gap?: number;
   children: ReactElement | ReactElement[];
-};
-
-export const SMultiChartContainer = styled.div<
-  Omit<MultiChartContainerProps, 'children'> & { mobile: boolean }
->`
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  ${({ mobile }) => mobile && `height: 270px;`}
-
-  > div {
-    display: grid;
-    grid-template-columns: repeat(${({ columns }) => columns ?? 1}, 1fr);
-    grid-auto-flow: row;
-    gap: ${({ gap }) => gap ?? 20}px;
-    justify-items: stretch;
-    align-items: stretch;
-
-    height: ${({ mobile }) => (mobile ? '100%' : '110%')};
-    width: 100%;
-
-    position: ${({ mobile }) => (mobile ? 'relative' : 'absolute')};
-    bottom: ${({ mobile }) => (mobile ? '0' : '-10px')};
-    right: -10px;
-
-    z-index: 1;
-  }
-`;
+} & Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 
 export const MultiChartContainer = motion(
   forwardRef<HTMLDivElement, MultiChartContainerProps>(
-    ({ children, ...props }, ref) => {
+    ({ children, columns, gap, ...props }, ref) => {
       const isMobile = useIsMobile();
+      const single = useContext(SingleWidgetLayoutContext);
 
       return (
-        <SMultiChartContainer {...props} mobile={isMobile} ref={ref}>
-          <div>{children}</div>
-        </SMultiChartContainer>
+        <div
+          {...props}
+          ref={ref}
+          className={cn(
+            'relative min-w-0 flex-auto',
+            isMobile && 'h-[270px]',
+            single && 'h-screen w-screen',
+            props.className,
+          )}
+        >
+          <div
+            className={cn(
+              'right-[-10px] z-1 grid w-full grid-flow-row items-stretch justify-items-stretch gap-(--chart-gap)',
+              isMobile
+                ? 'relative bottom-0 h-full'
+                : 'absolute bottom-[-10px] h-[110%]',
+              single &&
+                'relative right-[unset] bottom-[unset] h-screen w-screen',
+            )}
+            style={
+              {
+                gridTemplateColumns: `repeat(${columns ?? 1}, 1fr)`,
+                '--chart-gap': single ? single.gap : `${gap ?? 20}px`,
+              } as CSSProperties
+            }
+          >
+            {children}
+          </div>
+        </div>
       );
     },
   ),

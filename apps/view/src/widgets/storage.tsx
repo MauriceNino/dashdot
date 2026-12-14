@@ -4,7 +4,6 @@ import { faHdd } from '@fortawesome/free-solid-svg-icons';
 import type { Variants } from 'framer-motion';
 import { type FC, useMemo, useState } from 'react';
 import { Bar, Cell, LabelList } from 'recharts';
-import { useTheme } from 'styled-components';
 import {
   DefaultPieChart,
   DefaultVertBarChart,
@@ -19,6 +18,7 @@ import { ThemedText } from '../components/text';
 import { WidgetSwitch } from '../components/widget-switch';
 import { useIsMobile } from '../services/mobile';
 import { useSetting } from '../services/settings';
+import { useTheme } from '../theme/theme-provider';
 import { bytePrettyPrint } from '../utils/calculations';
 import { toInfoTable } from '../utils/format';
 

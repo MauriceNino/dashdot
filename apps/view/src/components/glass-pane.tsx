@@ -1,29 +1,7 @@
-import type { Transient } from '@dashdot/common';
 import { motion } from 'framer-motion';
 import { forwardRef } from 'react';
-import styled from 'styled-components';
 import { useIsMobile } from '../services/mobile';
-
-type SCProps = Transient<
-  Pick<GlassPaneProps, 'grow' | 'minWidth'> & { mobile: boolean }
->;
-
-const Container = styled.div<SCProps>`
-  min-width: ${({ $minWidth, $mobile }) => ($mobile ? 0 : $minWidth)}px;
-  width: ${({ $mobile }) => ($mobile ? '100%' : 'unset')};
-  min-height: 360px;
-  max-height: ${({ $mobile }) => ($mobile ? 'unset' : '500px')};
-
-  flex-grow: ${({ $grow }) => $grow ?? 1};
-  flex-basis: ${({ $mobile }) => ($mobile ? 'unset' : '0')};
-  transition: opacity 0.3 ease-in-out;
-
-  display: flex;
-  backdrop-filter: blur(20px);
-  background-color: ${({ theme }) => theme.colors.surface}44;
-  border-radius: 25px;
-  border: 1px solid ${({ theme }) => theme.colors.text}33;
-`;
+import { cn } from '../utils/cn';
 
 type GlassPaneProps = {
   grow?: number;
@@ -37,14 +15,19 @@ export const GlassPane = motion(
     const isMobile = useIsMobile();
 
     return (
-      <Container
+      <div
         ref={ref}
-        $mobile={isMobile}
-        $grow={props.grow ?? 1}
-        $minWidth={props.minWidth ?? 350}
+        className={cn(
+          'flex min-h-[360px] rounded-[25px] border border-fg/20 bg-surface/[26.67%] backdrop-blur-[20px]',
+          isMobile ? 'w-full basis-auto' : 'max-h-[500px] basis-0',
+        )}
+        style={{
+          minWidth: isMobile ? 0 : (props.minWidth ?? 350),
+          flexGrow: props.grow ?? 1,
+        }}
       >
         {props.children}
-      </Container>
+      </div>
     );
   }),
 );

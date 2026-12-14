@@ -1,84 +1,12 @@
-import type { Transient } from '@dashdot/common';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { AnimatePresence, motion } from 'framer-motion';
 import { type FC, type ReactNode, useState } from 'react';
-import styled from 'styled-components';
 import { useIsMobile } from '../services/mobile';
+import { cn } from '../utils/cn';
 import { InfoTable, type InfoTableProps } from './info-table';
 import { ThemedText } from './text';
-
-const Container = styled.div`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-`;
-
-const ContentContainer = styled.div<Transient<{ mobile: boolean }>>`
-  display: flex;
-  flex-direction: ${({ $mobile }) => ($mobile ? 'column-reverse' : 'row')};
-  flex: 1 1 auto;
-  ${({ $mobile }) => $mobile && 'padding: 20px 0'};
-`;
-
-const InfoContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-
-  width: 300px;
-  min-width: 300px;
-  flex-grow: 0 !important;
-`;
-
-const InfoIcon = styled.div<Transient<{ color: string }>>`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100px;
-  height: 100px;
-  min-height: 100px;
-
-  position: relative;
-  top: -10px;
-  left: 20px;
-
-  background-color: ${(props) => props.$color};
-  border-radius: 10px;
-  box-shadow: 13px 13px 35px 0px rgba(0, 0, 0, 0.15);
-
-  transition: background-color 0.5s ease;
-
-  svg {
-    color: ${(props) => props.theme.colors.text};
-  }
-`;
-
-const InfoHeadingContainer = styled.div`
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  margin: 30px 30px 0 30px;
-`;
-
-const InfoHeading = styled(ThemedText)`
-  font-size: 1.5rem;
-  font-weight: bold;
-`;
-
-const Controls = styled.div`
-  display: flex;
-  flex-direction: row;
-  gap: 15px;
-
-  svg {
-    cursor: pointer;
-    color: ${(props) => props.theme.colors.text};
-  }
-`;
-
-const IconContainer = styled(motion.div)``;
 
 type HardwareInfoProps = {
   color: string;
@@ -100,49 +28,61 @@ export const HardwareInfoContainer: FC<HardwareInfoProps> = (props) => {
   };
 
   return (
-    <Container>
-      <InfoIcon $color={props.color}>
-        <FontAwesomeIcon icon={props.icon} size="2x" />
-      </InfoIcon>
+    <div className="relative flex w-full flex-col">
+      <div
+        className="relative top-[-10px] left-[20px] flex h-[100px] min-h-[100px] w-[100px] items-center justify-center rounded-[10px] shadow-[13px_13px_35px_0px_rgba(0,0,0,0.15)] transition-[background-color] duration-500 ease-[ease]"
+        style={{ backgroundColor: props.color }}
+      >
+        <FontAwesomeIcon className="text-fg" icon={props.icon} size="2x" />
+      </div>
 
-      <ContentContainer $mobile={isMobile}>
-        <InfoContainer>
-          <InfoHeadingContainer>
-            <InfoHeading>{props.heading}</InfoHeading>
+      <div
+        className={cn(
+          'flex flex-auto',
+          isMobile ? 'flex-col-reverse py-[20px]' : 'flex-row',
+        )}
+      >
+        <div className="flex w-[300px] min-w-[300px] flex-col grow-0!">
+          <div className="mx-[30px] mt-[30px] flex flex-row justify-between">
+            <ThemedText className="text-[1.5rem] font-bold">
+              {props.heading}
+            </ThemedText>
 
-            <Controls>
+            <div className="flex flex-row gap-[15px]">
               <AnimatePresence>
                 {page > 0 && (
-                  <IconContainer layout>
+                  <motion.div layout>
                     <FontAwesomeIcon
+                      className="cursor-pointer text-fg"
                       icon={faArrowLeft}
                       onClick={() => changePage(page - 1)}
                     />
-                  </IconContainer>
+                  </motion.div>
                 )}
                 {(page + 1) * props.infosPerPage < props.infos.length && (
-                  <IconContainer layout>
+                  <motion.div layout>
                     <FontAwesomeIcon
+                      className="cursor-pointer text-fg"
                       icon={faArrowRight}
                       onClick={() => changePage(page + 1)}
                     />
-                  </IconContainer>
+                  </motion.div>
                 )}
               </AnimatePresence>
-            </Controls>
-          </InfoHeadingContainer>
+            </div>
+          </div>
 
           <InfoTable
             infos={props.infos}
             page={page}
             itemsPerPage={props.infosPerPage}
           />
-        </InfoContainer>
+        </div>
 
         {props.extraContent}
 
         {props.children}
-      </ContentContainer>
-    </Container>
+      </div>
+    </div>
   );
 };

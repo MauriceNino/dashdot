@@ -3,7 +3,6 @@ import { type Config, getEnabledItems } from '@dashdot/config';
 import { faDesktop } from '@fortawesome/free-solid-svg-icons';
 import { type FC, useMemo, useState } from 'react';
 import { YAxis } from 'recharts';
-import { useTheme } from 'styled-components';
 import { DefaultAreaChart } from '../components/chart-components';
 import {
   ChartContainer,
@@ -11,6 +10,7 @@ import {
 } from '../components/chart-container';
 import { HardwareInfoContainer } from '../components/hardware-info-container';
 import { useIsMobile } from '../services/mobile';
+import { useTheme } from '../theme/theme-provider';
 import { bytePrettyPrint } from '../utils/calculations';
 import { toInfoTable } from '../utils/format';
 import type { ChartVal } from '../utils/types';
