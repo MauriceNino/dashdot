@@ -6,16 +6,17 @@
     ":disableDependencyDashboard"
   ],
   "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "commitMessageTopic": "{{depName}}",
   "packageRules": [
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "non-major dependencies",
-      "commitMessageTopic": "{{{groupName}}}"
+      "groupName": "non-major dependencies"
     },
     {
       "matchUpdateTypes": ["major"],
-      "groupName": "major dependencies",
-      "commitMessageTopic": "{{{groupName}}}"
+      "groupName": "major dependencies"
     }
   ]
 }
