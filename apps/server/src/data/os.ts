@@ -1,10 +1,9 @@
 import { exec } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import type { OsInfo } from '@dashdot/common';
 import * as si from 'systeminformation';
 import { RUNTIME } from '../config';
-import { resolveHostPath } from '../utils';
+import { readHostFile } from '../host-commands';
 
 const execp = promisify(exec);
 
@@ -24,9 +23,7 @@ const parseOsRelease = (content: string): Record<string, string> =>
 const readHostOsRelease = async (): Promise<Record<string, string>> => {
   for (const file of ['/etc/os-release', '/usr/lib/os-release']) {
     try {
-      return parseOsRelease(
-        await readFile(await resolveHostPath(file), 'utf8'),
-      );
+      return parseOsRelease(await readHostFile(file));
     } catch {
       // Try the next file
     }

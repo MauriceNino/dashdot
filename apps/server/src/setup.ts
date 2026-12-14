@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import { promisify } from 'node:util';
 import * as si from 'systeminformation';
 import { CONFIG, RUNTIME } from './config';
+import { onHost } from './host-commands';
 import { PLATFORM_IS_WINDOWS } from './utils';
 
 const exec = promisify(exaca);
@@ -12,7 +13,6 @@ const NET_PATH = RUNTIME.running_in_docker
   : '/sys/class/net/';
 const NET_PATH_INTERNAL = '/internal_mnt/host_sys/class/net/';
 
-const NS_NET = '/mnt/host/proc/1/ns/net';
 export let NET_INTERFACE_PATH: string;
 
 const getDefaultIface = async (): Promise<string | undefined> => {
@@ -24,7 +24,7 @@ const getDefaultIface = async (): Promise<string | undefined> => {
     let ifaceStr: string;
     if (RUNTIME.running_in_docker) {
       const { stdout } = await exec(
-        `nsenter --net=${NS_NET} route | grep default | awk '{print $8}'`,
+        `${onHost('net', 'route')} | grep default | awk '{print $8}'`,
       );
       ifaceStr = stdout;
     } else {
@@ -57,7 +57,7 @@ const setupIfacePath = async (defaultIface: string) => {
     const mountpoint = `${NET_PATH_INTERNAL}${defaultIface}`;
     await exec(`mkdir -p /internal_mnt/host_sys/`);
     await exec(
-      `mountpoint -q /internal_mnt/host_sys || nsenter --net=${NS_NET} mount -t sysfs nodevice /internal_mnt/host_sys`,
+      `mountpoint -q /internal_mnt/host_sys || ${onHost('net', 'mount -t sysfs nodevice /internal_mnt/host_sys')}`,
     );
 
     if (fs.existsSync(mountpoint)) {

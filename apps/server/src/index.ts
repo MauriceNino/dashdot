@@ -13,6 +13,7 @@ import { Server } from 'socket.io';
 import { CONFIG } from './config';
 import getNetworkInfo from './data/network';
 import { getDynamicServerInfo } from './dynamic-info';
+import { setupHostCommands } from './host-commands';
 import {
   setupHostSpecific,
   setupNetworking,
@@ -93,6 +94,7 @@ server.listen(CONFIG.server.port, async () => {
 
   await setupHostSpecific();
   await setupNetworking();
+  await setupHostCommands();
   await loadStaticServerInfo();
   const obs = getDynamicServerInfo();
 

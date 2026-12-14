@@ -1,9 +1,9 @@
 import { type StorageInfo, type StorageLoad, sumUp } from '@dashdot/common';
 import * as si from 'systeminformation';
 import { CONFIG } from '../../config';
+import { fromHostMount } from '../../host-commands';
 import { getStaticServerInfo } from '../../static-info';
 import {
-  fromHost,
   isDeviceOrPartition,
   PLATFORM_IS_WINDOWS,
   toHostPath,
@@ -42,7 +42,7 @@ export const getSizesForMounts = (
     (size) =>
       size.mount !== '' &&
       // In Docker, only mounts of the host are relevant
-      (hostWin32 || size.mount.startsWith(fromHost('/'))) &&
+      (hostWin32 || size.mount.startsWith(fromHostMount('/'))) &&
       wanted.includes(toMountKey(hostWin32, size.mount)),
   );
 
@@ -93,7 +93,7 @@ export class DynamicStorageMapper {
   private getValidSizes() {
     return this.sizes.filter(
       ({ mount, type }) =>
-        (this.hostWin32 || mount.startsWith(fromHost('/'))) &&
+        (this.hostWin32 || mount.startsWith(fromHostMount('/'))) &&
         !isIgnoredFsType(type),
     );
   }
@@ -134,7 +134,7 @@ export class DynamicStorageMapper {
   private isRootMount(mount: string) {
     return (
       !this.hostWin32 &&
-      (mount === fromHost('/') || mount.startsWith(fromHost('/boot')))
+      (mount === fromHostMount('/') || mount.startsWith(fromHostMount('/boot')))
     );
   }
 
