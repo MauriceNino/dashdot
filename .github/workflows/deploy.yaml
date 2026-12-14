@@ -1,45 +1,72 @@
 name: Deploy
 
+# Runs on every push, but only after the Test workflow (also run on PRs) has passed.
+# - Every push: publish Docker images, tagged by branch name.
+#   `main` additionally gets `dev` (+ `sha-<commit>`) and deploys the dev instance.
+# - Release: push a SemVer tag on `main` (`git tag v1.2.3 && git push origin v1.2.3`).
+#   Publishes the versioned images + `latest`, creates the GitHub Release and updates the docs.
+#   Tags with a suffix (`v1.3.0-rc.1`) are pre-releases: no `latest`, no docs.
+#   See .github/CONTRIBUTING.md.
 on:
   push:
-    branches: ["main", "dev", "feat/**", "fix/**"]
-  workflow_dispatch:
+    # Renovate branches only need the checks, which run through their PRs
+    branches: ["**", "!renovate/**"]
+    tags: ["v*"]
+
+# Least privilege by default, jobs that need more say so
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
 
 jobs:
+  # Images are only published when the checks pass
+  test:
+    name: Test
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yaml
+
   version:
+    name: Version
     runs-on: ubuntu-latest
     outputs:
-      package_version: ${{ steps.version.outputs.package_version }}
-
+      version: ${{ steps.version.outputs.version }}
     steps:
-      # SETUP
-      - if: ${{ github.ref_name == 'main' }}
-        uses: actions/checkout@v6
-      - if: ${{ github.ref_name == 'main' }}
-        uses: actions/setup-node@v6
-        with:
-          node-version: "24.x"
-          cache: "yarn"
-      - if: ${{ github.ref_name == 'main' }}
-        run: yarn --immutable
-      - if: ${{ github.ref_name == 'main' }}
-        id: version
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # A release's version comes from its tag, any other build gets a development version
+      - id: version
         run: |
-          echo "package_version=$(yarn semantic-release -d | sed -n 's/.*next release version is \([0-9]\+\.[0-9]\+\.[0-9]\+\)/\1/p')" >> "$GITHUB_OUTPUT"
-      - if: ${{ github.ref_name == 'main' }}
-        run: |
-          [ ! -z "${{ steps.version.outputs.package_version }}" ] || exit 1
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "Tag $GITHUB_REF_NAME is not a SemVer tag like v1.2.3 or v1.2.3-rc.1." >&2
+              exit 1
+            fi
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.0-${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
+          fi
 
-  build:
+  image:
+    name: Image (${{ matrix.name }})
+    needs: [test, version]
     runs-on: ubuntu-latest
-    needs: version
-
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: default
+            file: docker/Dockerfile
+            prefix: ""
+            latest-tag: latest
+          - name: nvidia
+            file: docker/Dockerfile.nvidia
+            prefix: nvidia-
+            latest-tag: nvidia
     steps:
       - uses: actions/checkout@v6
       - uses: docker/setup-qemu-action@v3
@@ -55,6 +82,13 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/metadata-action@v5
         id: meta
+        env:
+          # A `v*` tag push is a release, and a tag with a `-` (e.g. `v1.0.0-rc.1`) a pre-release
+          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          IS_STABLE: ${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
+          IS_MAIN: ${{ github.ref == 'refs/heads/main' }}
+          IS_BRANCH: ${{ startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/main' }}
+          PREFIX: ${{ matrix.prefix }}
         with:
           images: |
             ghcr.io/mauricenino/dashdot
@@ -66,109 +100,67 @@ jobs:
             org.opencontainers.image.url=https://github.com/MauriceNino/dashdot
             org.opencontainers.image.source=https://github.com/MauriceNino/dashdot
             org.opencontainers.image.licenses=MIT
+          # Set `latest` explicitly below, otherwise the nvidia image would claim it too
+          flavor: latest=false
           tags: |
-            type=semver,pattern={{version}},value=${{ format('v{0}', needs.version.outputs.package_version) }},enable=${{ github.ref_name == 'main' }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ format('v{0}', needs.version.outputs.package_version) }},enable=${{ github.ref_name == 'main' }}
-            type=semver,pattern={{major}},value=${{ format('v{0}', needs.version.outputs.package_version) }},enable=${{ github.ref_name == 'main' }}
-            type=ref,event=branch,enable=${{ github.ref_name != 'main' }}
+            # Releases: 1.2.3, 1.2, 1 (pre-releases only get the full version)
+            type=semver,pattern={{version}},prefix=${{ env.PREFIX }},enable=${{ env.IS_RELEASE }}
+            type=semver,pattern={{major}}.{{minor}},prefix=${{ env.PREFIX }},enable=${{ env.IS_RELEASE }}
+            type=semver,pattern={{major}},prefix=${{ env.PREFIX }},enable=${{ env.IS_RELEASE }}
+            # Stable releases: latest / nvidia
+            type=raw,value=${{ matrix.latest-tag }},enable=${{ env.IS_STABLE }}
+            # Every commit on main: dev, and sha-<commit> to pin one
+            type=raw,value=dev,prefix=${{ env.PREFIX }},enable=${{ env.IS_MAIN }}
+            type=sha,prefix=${{ env.PREFIX }}sha-,enable=${{ env.IS_MAIN }}
+            # Other branches: the branch name
+            type=ref,event=branch,prefix=${{ env.PREFIX }},enable=${{ env.IS_BRANCH }}
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/Dockerfile
+          file: ${{ matrix.file }}
           platforms: linux/amd64,linux/arm64/v8
           target: prod
           push: true
           build-args: |
-            VERSION=${{ github.ref_name == 'main' && needs.version.outputs.package_version || format('0.0.0-{0}', github.ref_name) }}
+            VERSION=${{ needs.version.outputs.version }}
             BUILDHASH=${{ github.sha }}
           labels: ${{ steps.meta.outputs.labels }}
           tags: ${{ steps.meta.outputs.tags }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
-  build_nvidia:
+  # Create the GitHub Release (notes are generated from commit messages)
+  release:
+    name: Create Release
+    needs: image
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    needs: version
-
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/login-action@v3
-        with:
-          username: mauricenino
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: docker/metadata-action@v5
-        id: meta_nvidia
-        with:
-          flavor: |
-            latest=false
-          images: |
-            ghcr.io/mauricenino/dashdot
-            mauricenino/dashdot
-          labels: |
-            org.opencontainers.image.title="dash."
-            org.opencontainers.image.description="dash. - a modern server dashboard"
-            org.opencontainers.image.authors="MauriceNino <mauriceprivat98@gmail.com>"
-            org.opencontainers.image.url=https://github.com/MauriceNino/dashdot
-            org.opencontainers.image.source=https://github.com/MauriceNino/dashdot
-            org.opencontainers.image.licenses=MIT
-          tags: |
-            type=semver,pattern={{version}},value=${{ format('v{0}', needs.version.outputs.package_version) }},enable=${{ github.ref_name == 'main' }},prefix=nvidia-
-            type=semver,pattern={{major}}.{{minor}},value=${{ format('v{0}', needs.version.outputs.package_version) }},enable=${{ github.ref_name == 'main' }},prefix=nvidia-
-            type=semver,pattern={{major}},value=${{ format('v{0}', needs.version.outputs.package_version) }},enable=${{ github.ref_name == 'main' }},prefix=nvidia-
-            type=ref,event=branch,enable=${{ github.ref_name != 'main' }},prefix=nvidia-
-            type=raw,value=nvidia,enable=${{ github.ref_name == 'main' }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/Dockerfile.nvidia
-          platforms: linux/amd64,linux/arm64/v8
-          target: prod
-          push: true
-          build-args: |
-            VERSION=${{ github.ref_name == 'main' && needs.version.outputs.package_version || format('0.0.0-{0}', github.ref_name) }}
-            BUILDHASH=${{ github.sha }}
-          labels: ${{ steps.meta_nvidia.outputs.labels }}
-          tags: ${{ steps.meta_nvidia.outputs.tags }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  # Run semantic release
-  semantic_release:
-    if: ${{ github.ref_name == 'main' }}
-    runs-on: ubuntu-latest
-    needs: [build, build_nvidia]
-
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "24.x"
-          cache: "yarn"
-      - run: yarn --immutable
+          fetch-depth: 0 # release notes need history and tags
+          persist-credentials: false
+      - uses: MauriceNino/release-notes@v1
+        id: notes
       - env:
-          GIT_USER: github-actions
-          GIT_AUTHOR_NAME: github-actions
-          GIT_COMMITTER_NAME: github-actions
-          GIT_AUTHOR_EMAIL: github-actions[bot]@users.noreply.github.com
-          GIT_COMMITTER_EMAIL: github-actions[bot]@users.noreply.github.com
-          GIT_PASS: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          NOTES_FILE: ${{ steps.notes.outputs.notes-file }}
         run: |
-          yarn semantic-release
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$NOTES_FILE" "${flags[@]}"
 
-  # Update docs
+  # Only stable releases, so the docs always describe the image behind `latest`
   update_docs:
-    if: ${{ github.ref_name == 'main' }}
+    name: Update Docs
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
     runs-on: ubuntu-latest
-    needs: [build, build_nvidia]
-
+    permissions:
+      contents: write # the docs are pushed to the gh-pages branch
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -187,13 +179,15 @@ jobs:
         run: |
           yarn turbo run @dashdot/docs#deploy
 
-  # Update deployment on rex
+  # Update deployment on rex: `dev` for main, `latest` for stable releases
   rex:
+    name: Deploy to rex
+    needs: image
+    if: github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-'))
     runs-on: ubuntu-latest
-    needs: build
-
+    permissions: {} # only calls the rex endpoint
     steps:
-      - if: ${{ github.ref_name == 'main' }}
-        run: curl --get --data-urlencode "service=dashdot" --data-urlencode "image=mauricenino/dashdot:latest" --data-urlencode "secret=${{ secrets.REX_TOKEN }}" https://rex.mauz.dev/deploy
-      - if: ${{ github.ref_name == 'dev' }}
-        run: curl --get --data-urlencode "service=dashdot" --data-urlencode "image=mauricenino/dashdot:dev" --data-urlencode "secret=${{ secrets.REX_TOKEN }}" https://rex.mauz.dev/deploy
+      - env:
+          IMAGE: mauricenino/dashdot:${{ github.ref == 'refs/heads/main' && 'dev' || 'latest' }}
+          REX_TOKEN: ${{ secrets.REX_TOKEN }}
+        run: curl --get --data-urlencode "service=dashdot" --data-urlencode "image=$IMAGE" --data-urlencode "secret=$REX_TOKEN" https://rex.mauz.dev/deploy

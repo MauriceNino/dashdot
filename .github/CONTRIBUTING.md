@@ -31,12 +31,28 @@ yarn dev
 
 ## Git
 
-Development is done on the `dev` branch, so please use that as the base branch in your work.
+Please use `main` as the base branch for your work.
 
-This project uses semantic commit messages - if you are unsure on how to create a semantic commit message,
-you can check out the [Semantic Commit Message Standards](https://www.conventionalcommits.org/en/v1.0.0/),
-or run the interactive commit message creator, which will create the commit message for you:
+Please use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `chore:` ...)
+for your commit messages - release notes are generated from them.
 
-```bash
-yarn commit
-```
+## Releasing
+
+Versions follow [SemVer](https://semver.org). There is no version-bump commit and no changelog file:
+the version is taken from the tag and the release notes are generated from commit messages.
+
+1. Make sure `main` is green.
+2. Tag the commit on `main` and push the tag:
+
+   ```bash
+   git tag v1.2.3
+   git push origin v1.2.3
+   ```
+
+   Use a suffix such as `v1.3.0-rc.1` for a pre-release.
+
+3. The **Deploy** workflow builds and pushes the Docker images, creates the GitHub Release and updates the docs.
+   Pre-releases skip the `latest` image tags and the docs.
+
+Every push to `main` publishes the `dev` images (`mauricenino/dashdot:dev`, `nvidia-dev`), and every push to another
+branch publishes images tagged with the branch name. Pull requests only run the checks (the **Test** workflow, which **Deploy** also runs first).

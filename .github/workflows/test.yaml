@@ -1,25 +1,21 @@
 name: Test
 
+# Runs on pull requests, and is called by the Deploy workflow, so images are only
+# published once the checks have passed.
 on:
-  push:
-    branches: ["dev", "feat/**", "fix/**", "renovate/**"]
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   test:
+    name: Lint & Test
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
     steps:
-      # SETUP
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -27,8 +23,6 @@ jobs:
         with:
           node-version: "24.x"
           cache: "yarn"
-
-      # TEST
       - run: yarn --immutable
       - run: yarn lint
       - run: yarn types:check

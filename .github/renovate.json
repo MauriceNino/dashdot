@@ -5,7 +5,6 @@
     "group:monorepos",
     ":disableDependencyDashboard"
   ],
-  "baseBranches": ["dev"],
   "semanticCommits": "enabled",
   "packageRules": [
     {

@@ -66,7 +66,7 @@ In case you want to financially support this project, you can visit my
 - [Installation Options](https://getdashdot.com/docs/installation/docker)
 - [Configuration Options](https://getdashdot.com/docs/configuration/basic)
 - [Contributing](./.github/CONTRIBUTING.md)
-- [Changelog](./.github/CHANGELOG.md)
+- [Releases](https://github.com/MauriceNino/dashdot/releases)
 
 ## Quick Install (Docker)
 
