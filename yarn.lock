@@ -1665,7 +1665,7 @@ __metadata:
     compression: "npm:1.8.2"
     concurrently: "npm:9.2.5"
     cors: "npm:2.8.6"
-    cronstrue: "npm:3.68.0"
+    cronstrue: "npm:3.69.0"
     dedent: "npm:1.7.2"
     esbuild: "npm:0.28.2"
     express: "npm:5.3.0"
@@ -9701,12 +9701,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cronstrue@npm:3.68.0":
-  version: 3.68.0
-  resolution: "cronstrue@npm:3.68.0"
+"cronstrue@npm:3.69.0":
+  version: 3.69.0
+  resolution: "cronstrue@npm:3.69.0"
   bin:
     cronstrue: bin/cli.js
-  checksum: 10/dc687b81b0bd6ffa783f1227e478261c413e29b2d5b82275649239b8951545a931724ba20110ceb9ea78b5a83c0170b3b104d108e594bb828af966b8d771087d
+  checksum: 10/f07187ea92cf206d6057cce7a3fabd6854083888dee10c139fb6ef093c2ef88f0aab2b19a2d9b60f536b53d465350f106ddca3b167a0f9a54288e520ed029a29
   languageName: node
   linkType: hard
 
