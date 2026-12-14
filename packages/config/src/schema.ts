@@ -565,5 +565,4 @@ export type DeviceKind = 'storage' | 'gpu';
 export type StorageDeviceConfig = Config['storage']['devices'][number];
 export type StorageRaidConfig = Config['storage']['raids'][number];
 export type DeviceConfig =
-  | StorageDeviceConfig
-  | Config['gpu']['devices'][number];
+  StorageDeviceConfig | Config['gpu']['devices'][number];

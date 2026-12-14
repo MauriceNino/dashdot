@@ -2,11 +2,7 @@ import qs from 'qs';
 import { useMemo } from 'react';
 
 export type FullscreenGraphTypes =
-  | 'cpu'
-  | 'storage'
-  | 'ram'
-  | 'network'
-  | 'gpu';
+  'cpu' | 'storage' | 'ram' | 'network' | 'gpu';
 
 type QueryResult =
   | {

@@ -1,9 +1,9 @@
 version: 2
 
 updates:
-  - package-ecosystem: 'npm'
-    directory: '/'
+  - package-ecosystem: "npm"
+    directory: "/"
     schedule:
-      interval: 'daily'
-    target-branch: 'dev'
+      interval: "daily"
+    target-branch: "dev"
     open-pull-requests-limit: 0

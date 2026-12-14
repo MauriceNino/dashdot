@@ -1,7 +1,7 @@
 import type { NumericKeys } from './types';
 
 export const clamp = (num: number, min: number, max: number) => {
-  return num > max ? max : num < min ? min : num;
+  return Math.min(Math.max(num, min), max);
 };
 
 export const sumUp = <T extends Record<string, any>>(

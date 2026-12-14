@@ -72,7 +72,7 @@ export const StorageChart: FC<StorageChartProps> = ({
 
   const totalSize = layoutNoVirtual.reduce((acc, s) => acc + s.size, 0);
   const totalUsed =
-    loadNoVirtual.reduce((acc, curr) => acc + (curr >= 0 ? curr : 0), 0) ?? 0;
+    loadNoVirtual.reduce((acc, curr) => acc + Math.max(curr, 0), 0) ?? 0;
   const totalInvalid =
     loadNoVirtual.reduce(
       (acc, curr, i) => acc + (curr === -1 ? layoutNoVirtual[i].size : 0),
