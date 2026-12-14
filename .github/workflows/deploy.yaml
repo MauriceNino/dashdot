@@ -137,6 +137,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write # release comments on issues and PRs
+      pull-requests: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -152,6 +154,9 @@ jobs:
           flags=()
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$NOTES_FILE" "${flags[@]}"
+
+      # Let everyone know in which release their issue / PR landed
+      - uses: MauriceNino/release-comments@v1
 
   # Only stable releases, so the docs always describe the image behind `latest`
   update_docs:
