@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@dashdot/config": "*",
-    "yaml": "2.8.2"
+    "yaml": "2.8.3"
   },
   "devDependencies": {
     "@dashdot/typescript-config": "*",
