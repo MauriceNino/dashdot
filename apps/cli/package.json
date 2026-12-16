@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "scripts": {
     "build": "node build.mjs",
+    "dev": "node build.mjs --watch",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "types:check": "tsc --noEmit"
   },

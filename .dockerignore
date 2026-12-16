@@ -11,6 +11,10 @@
 **/dist
 **/build
 **/.docusaurus
+**/.next
+**/.turbo
+apps/docs/out
+apps/docs/.source
 
 # misc
 **.DS_Store

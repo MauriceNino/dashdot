@@ -8,9 +8,9 @@ services:
       dockerfile: ./docker/Dockerfile
       target: dev
     tty: true
-    command: yarn run dev
     restart: unless-stopped
     privileged: true
+    pid: host
     environment:
       DASHDOT_CONFIG: |
         general:
@@ -25,7 +25,15 @@ services:
       - 3000:3000 # view
       - 3001:3001 # server
       - 3002:3002 # docs
-    volumes:
-      - ../:/app
-      - /:/mnt/host:ro
-    user: 1000:1000
+    # Instead of a bind mount of the sources, so the container can run as root
+    # without creating files owned by root in the repository. The paths in
+    # .dockerignore (node_modules, dist, ...) are not synced.
+    develop:
+      watch:
+        - action: sync
+          path: ..
+          target: /app
+        - action: rebuild
+          path: ../package.json
+        - action: rebuild
+          path: ../yarn.lock

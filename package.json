@@ -22,7 +22,7 @@
     "build": "turbo run build",
     "build:prod": "cross-env NODE_ENV=production turbo run build --filter=@dashdot/view --filter=@dashdot/server --filter=@dashdot/cli",
     "dev": "turbo run dev",
-    "dev:docker": "docker compose -p dashdot_dev -f ./docker/docker-compose.dev.yml up --build --remove-orphans",
+    "dev:docker": "docker compose -p dashdot_dev -f ./docker/docker-compose.dev.yml up --build --watch --remove-orphans",
     "dev:docker:proxy": "docker compose -p dashdot_dev -f ./docker/docker-compose.proxy.yml up --build --remove-orphans",
     "test": "turbo run test",
     "types:check": "turbo run types:check --filter=!@dashdot/docs",
