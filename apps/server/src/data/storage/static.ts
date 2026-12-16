@@ -9,7 +9,6 @@ import {
   type StorageRaidConfig,
 } from '@dashdot/config';
 import { splitPair, toNumber } from '@dashdot/config-loader';
-import { toHostPath } from '@dashdot/host';
 import { formatBytes } from '@dashdot/log';
 import * as si from 'systeminformation';
 import { CONFIG, CONFIG_META } from '../../config';
@@ -514,7 +513,7 @@ export const getLegacyStorageConfig = (
     if (name && size) {
       Object.assign(entry(name), {
         virtual: true,
-        mounts: [toHostPath(size.mount)],
+        mounts: [size.mount],
       });
     }
   }

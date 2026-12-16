@@ -182,7 +182,7 @@ describe('Static Info', () => {
       blocks,
     );
     const sizes = [
-      { fs: 'pool', mount: '/mnt/host/pool', size: 50, used: 10 },
+      { fs: 'pool', mount: '/pool', size: 50, used: 10 },
     ] as TestCase['sizes'];
 
     it('detects drives and RAIDs', () => {

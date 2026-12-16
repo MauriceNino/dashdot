@@ -241,6 +241,15 @@ set this if the detected usage is wrong (e.g. to count a bind mount, or to leave
   mounts: [/, /mnt/data]
 \`\`\`
 
+Each path must be a mount point exactly as dash. sees it. On startup, dash. logs all mounts it can see in the
+storage report, so copy the path from there:
+
+- In Docker with the default setup (privileged and \`pid: host\`), the mounts of the host are listed with their
+  paths on the host (e.g. \`/mnt/data\`).
+- Without it, the host is read through \`/mnt/host\`, so the mounts are listed as \`/mnt/host/mnt/data\`. You
+  can also mount a drive into the container as a volume (e.g. \`-v /mnt/data:/data:ro\`) and use its path in
+  the container (\`/data\`).
+
 Space of the drive that is not covered by its mounts (e.g. unpartitioned space) is counted as used.`,
   },
   'storage.raids': {

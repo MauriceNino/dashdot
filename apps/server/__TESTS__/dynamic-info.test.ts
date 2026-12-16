@@ -196,17 +196,29 @@ describe('Dynamic Info', () => {
           size: 999,
           used: 999,
         },
-        // A mount of the container itself
+        // A mount of the container itself (e.g. a volume)
         { fs: 'overlay', mount: '/', size: 100, used: 99 },
+        { fs: '/dev/sdb1', mount: '/pool', size: 500, used: 70 },
       ] as TestCase['sizes'];
       const disk = { device: 'sda', brand: '', type: '' };
       const output = new DynamicStorageMapper(
         false,
         [
-          { size: 300, mounts: ['/', '/data', '/home'], disks: [disk] },
-          { size: 300, mounts: ['/data'], disks: [disk] },
+          {
+            size: 300,
+            mounts: ['/mnt/host', '/mnt/host/data', '/mnt/host/home'],
+            disks: [disk],
+          },
+          { size: 300, mounts: ['/mnt/host/data'], disks: [disk] },
           { size: 300, mounts: [], disks: [disk] },
-          { size: 300, mounts: ['/missing'], disks: [disk] },
+          // Not a mount point of its own
+          { size: 300, mounts: ['/mnt/host/data/movies'], disks: [disk] },
+          {
+            size: 500,
+            virtual: true,
+            mounts: ['/mnt/host/pool'],
+            disks: [{ device: 'pool', brand: '', type: '' }],
+          },
           {
             size: 500,
             virtual: true,
@@ -218,7 +230,7 @@ describe('Dynamic Info', () => {
         sizes,
       ).getMappedLayout();
       // used + space not covered by the mounts (e.g. unpartitioned)
-      expect(output).to.deep.equal([130, 220, 0, -1, 50]);
+      expect(output).to.deep.equal([130, 220, 0, -1, 50, 70]);
     });
   });
 
@@ -227,7 +239,7 @@ describe('Dynamic Info', () => {
       ({ fs, mount, type, size: 100, used: 10 }) as TestCase['sizes'][number];
     const mountsOf = (sizes: TestCase['sizes']) => sizes.map((s) => s.mount);
 
-    it('matches host paths in Docker', () => {
+    it('matches the mounts listed by df literally', () => {
       const sizes = [
         size('/dev/sda1', '/mnt/host'),
         size('/dev/sdb1', '/mnt/host/mnt/data'),
@@ -237,22 +249,10 @@ describe('Dynamic Info', () => {
       ];
       expect(
         mountsOf(getSizesForMounts(false, sizes, ['/', '/mnt/data/'])),
-      ).to.deep.equal(['/mnt/host', '/mnt/host/mnt/data']);
-    });
-
-    it('accepts configured mounts with the Docker prefix', () => {
-      const sizes = [size('/dev/sdb1', '/mnt/host/mnt/data')];
+      ).to.deep.equal(['/', '/mnt/data']);
       expect(
         mountsOf(getSizesForMounts(false, sizes, ['/mnt/host/mnt/data'])),
       ).to.deep.equal(['/mnt/host/mnt/data']);
-    });
-
-    it('matches all mounts outside of Docker', () => {
-      RUNTIME.running_in_docker = false;
-      const sizes = [size('/dev/sda1', '/'), size('/dev/sdb1', '/mnt/data')];
-      expect(
-        mountsOf(getSizesForMounts(false, sizes, ['/', '/mnt/data'])),
-      ).to.deep.equal(['/', '/mnt/data']);
     });
 
     it('counts each mount and file system once', () => {
@@ -265,9 +265,11 @@ describe('Dynamic Info', () => {
         size('/dev/sda2', '/mnt/host/home', 'btrfs'),
       ];
       expect(
-        getSizesForMounts(false, sizes, ['/data', '/', '/home']).map(
-          (s) => s.fs,
-        ),
+        getSizesForMounts(false, sizes, [
+          '/mnt/host/data',
+          '/mnt/host',
+          '/mnt/host/home',
+        ]).map((s) => s.fs),
       ).to.deep.equal(['/dev/sdb1', '/dev/sda2']);
     });
 
