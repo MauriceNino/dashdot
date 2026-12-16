@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1
+
 # BASE #
 FROM node:24-alpine AS base
 
@@ -46,8 +48,24 @@ EXPOSE 3000
 RUN \
   /bin/echo -e ">> installing dependencies (dev)" &&\
   apk --no-cache add \
-    git &&\
-  git config --global --add safe.directory /app
+    make \
+    clang \
+    build-base
+
+# Only the files yarn needs first, so the dependencies are only installed again
+# when they change (the docs configs are needed by its postinstall)
+COPY --parents \
+  package.json yarn.lock .yarnrc.yml .yarn/releases \
+  apps/*/package.json packages/*/package.json \
+  apps/docs/source.config.ts apps/docs/next.config.mjs \
+  ./
+
+RUN yarn --immutable
+
+# The sources are kept up to date by the watch rules in docker-compose.dev.yml
+COPY . ./
+
+CMD ["yarn", "run", "dev"]
 
 # BUILD #
 FROM base AS build

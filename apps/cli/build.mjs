@@ -1,6 +1,7 @@
-import { build } from 'esbuild';
+import { build, context } from 'esbuild';
 
-await build({
+/** @type {import('esbuild').BuildOptions} */
+const options = {
   entryPoints: ['src/index.ts'],
   outfile: 'dist/index.mjs',
   bundle: true,
@@ -12,4 +13,15 @@ await build({
   banner: {
     js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
   },
-});
+};
+
+if (process.argv.includes('--watch')) {
+  // Rebuilds on every change, so `yarn cli` always runs the latest sources
+  const ctx = await context({
+    ...options,
+    logLevel: 'info',
+  });
+  await ctx.watch();
+} else {
+  await build(options);
+}
