@@ -1,7 +1,7 @@
 import type { StorageInfo } from '@dashdot/common';
 import { type Config, getEnabledItems } from '@dashdot/config';
 import { faHdd } from '@fortawesome/free-solid-svg-icons';
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 import { type FC, useMemo, useState } from 'react';
 import { Bar, Cell, LabelList } from 'recharts';
 import {

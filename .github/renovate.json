@@ -17,6 +17,11 @@
     {
       "matchUpdateTypes": ["major"],
       "groupName": "major dependencies"
+    },
+    {
+      "description": "systeminformation 6 reads mounts from /proc/mounts instead of df, which bypasses the host commands in Docker",
+      "matchPackageNames": ["systeminformation"],
+      "allowedVersions": "<6"
     }
   ]
 }

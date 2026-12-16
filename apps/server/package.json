@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently \"yarn build:watch\" \"nodemon dist/index.cjs\"",
-    "build": "esbuild src/index.ts --bundle --platform=node --outfile=dist/index.cjs --sourcemap",
+    "build": "esbuild src/index.ts --bundle --platform=node --outfile=dist/index.cjs --sourcemap --define:import.meta.url=__import_meta_url \"--banner:js=const __import_meta_url = require('node:url').pathToFileURL(__filename).href;\"",
     "build:watch": "yarn build --watch",
     "start": "node dist/index.cjs",
-    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "test": "vitest run",
     "types:check": "tsc --noEmit"
   },
   "dependencies": {
@@ -24,27 +24,23 @@
     "dedent": "1.7.2",
     "express": "5.3.0",
     "mime-types": "3.0.2",
-    "node-cron": "4.2.1",
+    "node-cron": "4.6.0",
     "rxjs": "7.8.2",
     "socket.io": "4.8.4",
-    "systeminformation": "5.33.16",
-    "yaml": "2.8.2"
+    "systeminformation": "5.33.34",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
-    "@types/chai": "5.2.3",
     "@types/compression": "^1",
     "@types/cors": "^2",
     "@types/express": "^5",
-    "@types/jest": "30.0.0",
     "@types/mime-types": "^3",
-    "@types/node": "25.9.13",
-    "chai": "6.3.0",
-    "concurrently": "9.2.5",
+    "@types/node": "26.6.12",
+    "concurrently": "10.1.0",
     "esbuild": "0.28.2",
-    "jest": "30.2.0",
     "nodemon": "3.1.14",
-    "ts-jest": "29.4.15",
-    "ts-node": "10.9.2",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "5.1.2"
   }
 }

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { getDefaultConfig } from '@dashdot/config';
-import { expect } from 'chai';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getChangedOptions, getConfigSummary } from '../src/config';
 import { REDACTED } from '../src/redact';
 

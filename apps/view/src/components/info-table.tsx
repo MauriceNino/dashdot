@@ -1,5 +1,5 @@
 import { Tooltip } from 'antd';
-import { motion, type Variants } from 'framer-motion';
+import { motion, type Variants } from 'motion/react';
 import type { FC } from 'react';
 import { cn } from '../utils/cn';
 import type { InfoTableArr } from '../utils/format';

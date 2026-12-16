@@ -59,7 +59,7 @@ export const GpuChart: FC<GpuChartProps> = ({
           height={size.height}
           width={size.width}
           color={theme.colors.gpuPrimary}
-          renderTooltip={(val) => `${val.payload?.[0]?.value?.toFixed(1)} %`}
+          renderTooltip={(value) => `${value.toFixed(1)} %`}
         >
           <YAxis hide={true} type="number" domain={[-5, 105]} />
         </DefaultAreaChart>
@@ -81,7 +81,7 @@ export const GpuChart: FC<GpuChartProps> = ({
           height={size.height}
           width={size.width}
           color={theme.colors.gpuPrimary}
-          renderTooltip={(val) => `${val.payload?.[0]?.value?.toFixed(1)} %`}
+          renderTooltip={(value) => `${value.toFixed(1)} %`}
         >
           <YAxis hide={true} type="number" domain={[-5, 105]} />
         </DefaultAreaChart>

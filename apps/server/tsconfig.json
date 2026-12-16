@@ -1,6 +1,7 @@
 {
   "extends": "@dashdot/typescript-config/node.json",
   "compilerOptions": {
+    "rootDir": ".",
     "esModuleInterop": true
   },
   "include": ["src", "__TESTS__"],

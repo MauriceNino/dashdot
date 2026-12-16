@@ -142,7 +142,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
 
   const ghBtn = (
     <Button
-      className="border-none! [&:active_svg]:text-primary! [&_svg]:text-fg!"
+      className="border-none! bg-transparent! [&:active_svg]:text-primary! [&_svg]:text-fg!"
       ghost
       shape="circle"
       icon={<FontAwesomeIcon icon={faGithub} />}
