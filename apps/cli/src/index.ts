@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { arch, machine, platform, release, type, version } from 'node:os';
 import { promisify } from 'node:util';
 import {
+  fsSize,
   HOST_NAMESPACES,
   HOST_PROC,
   HOST_ROOT,
@@ -268,7 +269,7 @@ const RAW_DATA_PARTS = {
     describe: 'show raw storage info',
     collect: async () => ({
       disks: await si.diskLayout(),
-      sizes: await si.fsSize(),
+      sizes: await fsSize(),
       blocks: await si.blockDevices(),
     }),
   },

@@ -13,7 +13,7 @@
     "@dashdot/host": "*",
     "@dashdot/log": "*",
     "@dashdot/typescript-config": "*",
-    "systeminformation": "5.33.34",
+    "systeminformation": "6.0.2",
     "yargs": "18.2.1"
   },
   "devDependencies": {

@@ -1,10 +1,9 @@
 import type { GpuInfo, GpuLoad } from '@dashdot/common';
 import { toNumber } from '@dashdot/config-loader';
 import * as si from 'systeminformation';
+import type { GpuData } from 'systeminformation/common/types';
 import { CONFIG, CONFIG_META } from '../config';
 import { selectDevices, syncDevices } from '../config/devices';
-
-type Controller = si.Systeminformation.GraphicsControllerData;
 
 const normalizeGpuBrand = (brand: string) => {
   return brand ? brand.replace(/(corporation)/gi, '').trim() : undefined;
@@ -18,7 +17,7 @@ const normalizeGpuModel = (model: string) => {
   return model ? model.replace(/\[.*\]/gi, '').trim() : undefined;
 };
 
-const isValidController = (controller: Controller) => {
+const isValidController = (controller: GpuData) => {
   const blacklist = ['monitor'];
   const model = controller.model.toLowerCase();
   return blacklist.every((w) => !model.includes(w));
@@ -27,12 +26,12 @@ const isValidController = (controller: Controller) => {
 /**
  * The id of a GPU: its PCI bus address, or its index as a fallback.
  */
-export const getGpuId = (controller: Controller, index: number) => {
+export const getGpuId = (controller: GpuData, index: number) => {
   const address = (controller.busAddress ?? controller.pciBus ?? '').trim();
   return address !== '' ? address : String(index);
 };
 
-export const getDetectedGpus = (controllers: Controller[]) =>
+export const getDetectedGpus = (controllers: GpuData[]) =>
   controllers.filter(isValidController).map((controller, i) => ({
     id: getGpuId(controller, i),
     controller,
@@ -91,7 +90,7 @@ export const getLegacyGpuConfig = (
   return { gpu: { devices } };
 };
 
-const getShownGpus = (controllers: Controller[]) =>
+const getShownGpus = (controllers: GpuData[]) =>
   selectDevices(getDetectedGpus(controllers), CONFIG.gpu.devices);
 
 export default {

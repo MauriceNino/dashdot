@@ -11,7 +11,8 @@
     "types:check": "tsc --noEmit"
   },
   "dependencies": {
-    "@dashdot/log": "*"
+    "@dashdot/log": "*",
+    "systeminformation": "6.0.2"
   },
   "devDependencies": {
     "@dashdot/typescript-config": "*",

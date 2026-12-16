@@ -9,24 +9,30 @@ import {
   type StorageRaidConfig,
 } from '@dashdot/config';
 import { splitPair, toNumber } from '@dashdot/config-loader';
+import { fsSize } from '@dashdot/host';
 import { formatBytes } from '@dashdot/log';
 import * as si from 'systeminformation';
+import type {
+  DiskLayoutData,
+  FsBlockDevicesData,
+  FsSizeData,
+} from 'systeminformation/common/types';
 import { CONFIG, CONFIG_META } from '../../config';
 import { syncDevices } from '../../config/devices';
 import { isDeviceOrPartition, PLATFORM_IS_WINDOWS } from '../../utils';
 import { getSizesForMounts } from './dynamic';
 
-type Block = si.Systeminformation.BlockDevicesData;
-type Disk = si.Systeminformation.DiskLayoutData;
-type Size = si.Systeminformation.FsSizeData;
-
-const getDiskBlocks = (blocks: Block[]) =>
+const getDiskBlocks = (blocks: FsBlockDevicesData[]) =>
   blocks.filter(
     (block) =>
       block.type === 'disk' && block.size > 0 && !/^zram\d+$/.test(block.name),
   );
 
-const getDiskParts = (blocks: Block[], diskBlock: Block, hostWin32: boolean) =>
+const getDiskParts = (
+  blocks: FsBlockDevicesData[],
+  diskBlock: FsBlockDevicesData,
+  hostWin32: boolean,
+) =>
   blocks.filter(
     ({ name, device, type }) =>
       type === 'part' &&
@@ -36,8 +42,8 @@ const getDiskParts = (blocks: Block[], diskBlock: Block, hostWin32: boolean) =>
   );
 
 const getNativeDisk = (
-  disks: Disk[],
-  block: Block,
+  disks: DiskLayoutData[],
+  block: FsBlockDevicesData,
 ): {
   vendor: string;
   size: number;
@@ -66,8 +72,16 @@ const RAID_TYPE_VALUES: Record<RaidTypeName, RaidType> = {
 const toRaidTypeName = (blockType?: string): RaidTypeName =>
   RAID_TYPES.find((t) => t === blockType) ?? 'other';
 
-const getRaidInfo = (blocks: Block[], diskBlock: Block, hostWin32: boolean) => {
-  const allRaidBlocks = blocks.filter((block) => block.type.startsWith('raid'));
+const getRaidInfo = (
+  blocks: FsBlockDevicesData[],
+  diskBlock: FsBlockDevicesData,
+  hostWin32: boolean,
+) => {
+  // systeminformation 6 also lists btrfs and ZFS pools as blocks, with the
+  // profile (e.g. raid1) as type. Only mdadm RAIDs (md0, ...) are handled here.
+  const allRaidBlocks = blocks.filter(
+    (block) => block.type.startsWith('raid') && /^md\d*/.test(block.name),
+  );
   const partBlocks = [diskBlock, ...getDiskParts(blocks, diskBlock, hostWin32)];
   const raidBlocks = allRaidBlocks.reduce(
     (acc, curr) => {
@@ -78,7 +92,7 @@ const getRaidInfo = (blocks: Block[], diskBlock: Block, hostWin32: boolean) => {
       }
       return acc;
     },
-    { current: [] as Block[], other: [] as Block[] },
+    { current: [] as FsBlockDevicesData[], other: [] as FsBlockDevicesData[] },
   );
 
   const firstRaidBlock = raidBlocks.current[0];
@@ -106,12 +120,12 @@ const getDiskType = (type: string, interfaceType?: string) => {
 
 export const mapToStorageLayout = (
   hostWin32: boolean,
-  disks: Disk[],
-  blocks: Block[],
+  disks: DiskLayoutData[],
+  blocks: FsBlockDevicesData[],
 ): StorageInfo => {
   const diskBlocks = getDiskBlocks(blocks);
 
-  const mapDiskBlock = (acc: StorageInfo, diskBlock: Block) => {
+  const mapDiskBlock = (acc: StorageInfo, diskBlock: FsBlockDevicesData) => {
     const device = diskBlock.name;
     const nativeDisk = getNativeDisk(disks, diskBlock);
     const raidInfo = getRaidInfo(blocks, diskBlock, hostWin32);
@@ -152,7 +166,7 @@ export const mapToStorageLayout = (
             acc.push(curr);
           }
           return acc;
-        }, [] as Block[])
+        }, [] as FsBlockDevicesData[])
       : diskBlocks
   ).reduce(mapDiskBlock, [] as StorageInfo);
 
@@ -164,8 +178,8 @@ export const mapToStorageLayout = (
  */
 export const getDiskSizes = (
   hostWin32: boolean,
-  disks: Disk[],
-  blocks: Block[],
+  disks: DiskLayoutData[],
+  blocks: FsBlockDevicesData[],
 ): Record<string, number> =>
   Object.fromEntries(
     getDiskBlocks(blocks).map((block) => [
@@ -226,7 +240,7 @@ export type DetectedStorage = {
 export const getDetectedStorage = (
   layout: StorageInfo,
   diskSizes: Record<string, number>,
-  blocks: Block[],
+  blocks: FsBlockDevicesData[],
 ): DetectedStorage => {
   const detected: DetectedStorage = { drives: [], raids: [] };
 
@@ -402,7 +416,7 @@ const getRaidMounts = (
  */
 const buildVirtualEntry = (
   device: StorageDeviceConfig,
-  sizes: Size[],
+  sizes: FsSizeData[],
   hostWin32: boolean,
 ): StorageEntry => ({
   size:
@@ -431,7 +445,7 @@ export const buildStorageLayout = (
   detected: DetectedStorage,
   devices: StorageDeviceConfig[],
   raids: StorageRaidConfig[],
-  sizes: Size[],
+  sizes: FsSizeData[],
   hostWin32 = PLATFORM_IS_WINDOWS,
 ): StorageInfo => {
   if (devices.length === 0) return layout;
@@ -484,7 +498,7 @@ export const buildStorageLayout = (
  * (file system names of virtual drives).
  */
 export const getLegacyStorageConfig = (
-  sizes: Size[],
+  sizes: FsSizeData[],
   legacyRuntime = CONFIG_META.legacyRuntime,
 ) => {
   const entries = new Map<string, Record<string, unknown>>();
@@ -527,7 +541,7 @@ export default async (): Promise<StorageInfo> => {
   const [disks, blocks, sizes] = await Promise.all([
     si.diskLayout(),
     si.blockDevices(),
-    si.fsSize(),
+    fsSize(),
   ]);
 
   const layout = mapToStorageLayout(PLATFORM_IS_WINDOWS, disks, blocks);

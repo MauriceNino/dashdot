@@ -1,11 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { StorageInfo, StorageLoad } from '@dashdot/common';
-import type * as si from 'systeminformation';
+import type {
+  DiskLayoutData,
+  FsBlockDevicesData,
+  FsSizeData,
+} from 'systeminformation/common/types';
 
 export type TestCase = {
-  disks: si.Systeminformation.DiskLayoutData[];
-  blocks: si.Systeminformation.BlockDevicesData[];
-  sizes: si.Systeminformation.FsSizeData[];
+  disks: DiskLayoutData[];
+  blocks: FsBlockDevicesData[];
+  sizes: FsSizeData[];
   layout: StorageInfo;
   output: StorageLoad;
 };

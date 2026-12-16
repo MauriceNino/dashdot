@@ -59,11 +59,12 @@ export const onHost = (
 ): string =>
   `nsenter --${namespace}=${HOST_NAMESPACES[namespace]} -- ${command}`;
 
-// The commands systeminformation runs to read the drives and their mounts.
-// Without df and lsblk, the commands are not run on the host at all, as their
-// results would not fit together.
-const REQUIRED_COMMANDS = ['df', 'lsblk'];
-const OPTIONAL_COMMANDS = ['zfs', 'mdadm'];
+// The commands systeminformation runs to read the drives. The file systems
+// and their usage are read from the host's mounts directly (see `fsSize`).
+// Without lsblk, the commands are not run on the host at all, as the drives
+// would not fit together with the mounts.
+const REQUIRED_COMMANDS = ['lsblk'];
+const OPTIONAL_COMMANDS = ['zfs', 'zpool', 'mdadm'];
 
 let canEnterHostMounts = false;
 let usingHostCommands = false;
@@ -87,6 +88,9 @@ export const readHostFile = async (path: string): Promise<string> => {
  */
 export const fromHostMount = (path: string): string =>
   usingHostCommands ? path : fromHost(path);
+
+/** Whether the drives and mounts are read from the host itself */
+export const usingHostMounts = (): boolean => usingHostCommands;
 
 /** Returns the paths of the commands that exist on the host, by name */
 const findHostCommands = async (
@@ -127,8 +131,10 @@ const warnStorageFallback = (log: Logger, reason: string, fix = '') => {
 /**
  * In Docker, the container does not see the host's mounts (or only through
  * `/mnt/host`, where other volumes from the same file system can hide them in
- * `df`). So the commands systeminformation uses for storage are replaced with
- * wrappers that run the host's own commands in the host's mount namespace.
+ * `df`). So the file systems are read from the host's mounts directly (see
+ * `fsSize`), and the commands systeminformation uses for the drives are
+ * replaced with wrappers that run the host's own commands in the host's mount
+ * namespace.
  *
  * This needs a privileged container that runs as root. Otherwise, the
  * commands of the container are used as before, and a warning explains the
