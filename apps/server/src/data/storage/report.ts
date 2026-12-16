@@ -1,12 +1,12 @@
 import { RaidType, type StorageInfo } from '@dashdot/common';
-import { fromHostMount } from '@dashdot/host';
+import { fromHostMount, fsSize } from '@dashdot/host';
 import { c, createLogger, formatBytes, table } from '@dashdot/log';
 import * as si from 'systeminformation';
+import type { FsSizeData } from 'systeminformation/common/types';
 import { CONFIG } from '../../config';
 import { PLATFORM_IS_WINDOWS } from '../../utils';
 import { DynamicStorageMapper, isIgnoredFsType } from './dynamic';
 
-type Size = si.Systeminformation.FsSizeData;
 type Entry = StorageInfo[number];
 
 const log = createLogger('storage');
@@ -45,7 +45,7 @@ const describeEntry = (entry: Entry): string => {
 };
 
 // The mount as it can be configured in `mounts`
-const mountRow = (size: Size, note = ''): string[] => [
+const mountRow = (size: FsSizeData, note = ''): string[] => [
   c.value(size.mount),
   size.type || '-',
   c.dim(size.fs || '-'),
@@ -54,7 +54,10 @@ const mountRow = (size: Size, note = ''): string[] => [
 ];
 
 /** Why a mount does not count towards any of the drives */
-const getUncountedReason = (size: Size, counted: Size[]): string => {
+const getUncountedReason = (
+  size: FsSizeData,
+  counted: FsSizeData[],
+): string => {
   if (isIgnoredFsType(size.type)) {
     return `ignored file system type (${size.type})`;
   }
@@ -71,7 +74,7 @@ const getUncountedReason = (size: Size, counted: Size[]): string => {
  * understood from the log.
  */
 export const logStorageReport = async (layout: StorageInfo) => {
-  const [sizes, blocks] = await Promise.all([si.fsSize(), si.blockDevices()]);
+  const [sizes, blocks] = await Promise.all([fsSize(), si.blockDevices()]);
   const mapper = new DynamicStorageMapper(
     PLATFORM_IS_WINDOWS,
     layout,
@@ -81,7 +84,7 @@ export const logStorageReport = async (layout: StorageInfo) => {
 
   const lines: string[] = [];
   const problems: string[] = [];
-  const counted = new Set<Size>();
+  const counted = new Set<FsSizeData>();
 
   for (const entry of layout) {
     const { source, sizes: entrySizes } = mapper.getEntryMounts(entry);
@@ -126,9 +129,9 @@ export const logStorageReport = async (layout: StorageInfo) => {
     );
   }
 
-  // In Docker, the mounts of the host (in /mnt/host, or all of them if df
-  // runs on the host) and of the container itself are listed separately
-  const isHostMount = (size: Size) =>
+  // In Docker, the mounts of the host (in /mnt/host, or all of them if
+  // the host's mounts are read directly) and of the container itself are listed separately
+  const isHostMount = (size: FsSizeData) =>
     PLATFORM_IS_WINDOWS || size.mount.startsWith(fromHostMount('/'));
   const others = sizes.filter(
     (size) => size.mount !== '' && !counted.has(size) && isHostMount(size),

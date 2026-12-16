@@ -1,12 +1,13 @@
 import { type StorageInfo, type StorageLoad, sumUp } from '@dashdot/common';
-import { fromHostMount } from '@dashdot/host';
+import { fromHostMount, fsSize } from '@dashdot/host';
 import * as si from 'systeminformation';
+import type {
+  FsBlockDevicesData,
+  FsSizeData,
+} from 'systeminformation/common/types';
 import { CONFIG } from '../../config';
 import { getStaticServerInfo } from '../../static-info';
 import { isDeviceOrPartition, PLATFORM_IS_WINDOWS } from '../../utils';
-
-type Block = si.Systeminformation.BlockDevicesData;
-type Size = si.Systeminformation.FsSizeData;
 
 /**
  * Whether mounts of this file system type (e.g. network shares) are ignored
@@ -27,12 +28,12 @@ const toMountKey = (hostWin32: boolean, mount: string) => {
 
 /**
  * Returns the sizes of the given mount points (as configured, e.g. `/`).
- * They are matched literally against all mounts that are listed by `df`
+ * They are matched literally against all mounts that are listed by the file system report
  * (and shown in the startup report).
  */
 export const getSizesForMounts = (
   hostWin32: boolean,
-  sizes: Size[],
+  sizes: FsSizeData[],
   mounts: string[],
 ) => {
   const wanted = mounts.map((m) => toMountKey(hostWin32, m));
@@ -52,8 +53,8 @@ export const getSizesForMounts = (
  * - a file system can be mounted multiple times (e.g. btrfs subvolumes or
  *   bind mounts); the first mount is kept
  */
-const uniqueFileSystems = (sizes: Size[]) => {
-  const byMount = new Map<string, Size>();
+const uniqueFileSystems = (sizes: FsSizeData[]) => {
+  const byMount = new Map<string, FsSizeData>();
   for (const size of sizes) {
     const key = normalizeMount(size.mount);
     const current = byMount.get(key);
@@ -62,7 +63,7 @@ const uniqueFileSystems = (sizes: Size[]) => {
     }
   }
 
-  const byFs = new Map<string, Size>();
+  const byFs = new Map<string, FsSizeData>();
   for (const size of byMount.values()) {
     const key = size.fs === '' ? size.mount : size.fs;
     if (!byFs.has(key)) byFs.set(key, size);
@@ -73,13 +74,13 @@ const uniqueFileSystems = (sizes: Size[]) => {
 type Entry = StorageInfo[number];
 
 export class DynamicStorageMapper {
-  private validSizes: Size[];
+  private validSizes: FsSizeData[];
 
   constructor(
     private hostWin32: boolean,
     private layout: StorageInfo,
-    private blocks: Block[],
-    private sizes: Size[],
+    private blocks: FsBlockDevicesData[],
+    private sizes: FsSizeData[],
   ) {
     this.validSizes = this.getValidSizes();
   }
@@ -111,7 +112,7 @@ export class DynamicStorageMapper {
         (raidName && isDeviceOrPartition(name, raidName)),
     );
   }
-  private getBlocksForXfs(parts: Block[]) {
+  private getBlocksForXfs(parts: FsBlockDevicesData[]) {
     return this.blocks.filter(
       ({ uuid, type, fsType }) =>
         type === 'md' &&
@@ -134,7 +135,7 @@ export class DynamicStorageMapper {
   }
 
   // Get the mounts of the partitions/disks of device
-  private getSizesForBlocks(deviceBlocks: Block[]) {
+  private getSizesForBlocks(deviceBlocks: FsBlockDevicesData[]) {
     const isHost = deviceBlocks.some(({ mount }) => this.isRootMount(mount));
 
     const matching = this.validSizes.filter((size) =>
@@ -154,7 +155,11 @@ export class DynamicStorageMapper {
     return uniqueFileSystems(matching);
   }
 
-  private getUsedSize(sizes: Size[], deviceBlocks: Block[], diskSize: number) {
+  private getUsedSize(
+    sizes: FsSizeData[],
+    deviceBlocks: FsBlockDevicesData[],
+    diskSize: number,
+  ) {
     if (sizes.length === 0) {
       return -1;
     }
@@ -179,8 +184,8 @@ export class DynamicStorageMapper {
    */
   public getEntryMounts(entry: Entry): {
     source: 'configured' | 'detected';
-    sizes: Size[];
-    deviceBlocks: Block[];
+    sizes: FsSizeData[];
+    deviceBlocks: FsBlockDevicesData[];
   } {
     const { virtual, mounts } = entry;
 
@@ -221,7 +226,7 @@ export class DynamicStorageMapper {
 
 export default async (): Promise<StorageLoad> => {
   const svInfo = getStaticServerInfo();
-  const [sizes, blocks] = await Promise.all([si.fsSize(), si.blockDevices()]);
+  const [sizes, blocks] = await Promise.all([fsSize(), si.blockDevices()]);
 
   return new DynamicStorageMapper(
     PLATFORM_IS_WINDOWS,

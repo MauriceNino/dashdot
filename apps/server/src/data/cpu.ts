@@ -1,5 +1,6 @@
 import type { CpuInfo, CpuLoad } from '@dashdot/common';
 import * as si from 'systeminformation';
+import type { CpuTemperatureData } from 'systeminformation/common/types';
 import { CONFIG } from '../config';
 import { getStaticServerInfo } from '../static-info';
 
@@ -15,7 +16,7 @@ export default {
     const { cpu } = await getStaticServerInfo();
     const cpuLoad = (await si.currentLoad()).cpus;
 
-    let temps: si.Systeminformation.CpuTemperatureData['cores'] = [];
+    let temps: CpuTemperatureData['cores'] = [];
     let mainTemp = 0;
     if (CONFIG.cpu.temps.enabled) {
       const cpuTemp = await si.cpuTemperature();
@@ -23,7 +24,7 @@ export default {
       temps = cpuTemp.cores.flatMap((temp, i) =>
         i < cpu.pcores ? Array(threadsPerCore).fill(temp) : temp,
       );
-      mainTemp = cpuTemp.main; // AVG temp of all cores, in case no per-core data is found
+      mainTemp = cpuTemp.main ?? 0; // AVG temp of all cores, in case no per-core data is found
     }
 
     return cpuLoad.map(({ load }, i) => ({

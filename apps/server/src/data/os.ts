@@ -4,6 +4,7 @@ import type { OsInfo } from '@dashdot/common';
 import { RUNTIME, readHostFile } from '@dashdot/host';
 import { createLogger } from '@dashdot/log';
 import * as si from 'systeminformation';
+import type { OsData } from 'systeminformation/common/types';
 
 const execp = promisify(exec);
 
@@ -35,7 +36,7 @@ const readHostOsRelease = async (): Promise<Record<string, string>> => {
 // values that describe the distribution are read from the host instead.
 // Mirrors how systeminformation derives them from os-release.
 const getHostOsInfo = async (): Promise<
-  Pick<si.Systeminformation.OsData, 'distro' | 'release' | 'build'>
+  Pick<OsData, 'distro' | 'release' | 'build'>
 > => {
   const osRelease = await readHostOsRelease();
   const distro = osRelease.NAME || 'unknown';

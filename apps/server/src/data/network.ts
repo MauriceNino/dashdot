@@ -64,8 +64,8 @@ export default {
       }
 
       return {
-        up: networkStats.tx_sec,
-        down: networkStats.rx_sec,
+        up: networkStats.tx_sec ?? 0,
+        down: networkStats.rx_sec ?? 0,
       };
     }
   },

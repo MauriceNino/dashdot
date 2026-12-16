@@ -1,7 +1,7 @@
+import { uptime } from 'node:os';
 import type { HardwareInfo, ServerInfo } from '@dashdot/common';
 import { c, createLogger, formatBits, formatBytes, table } from '@dashdot/log';
 import { BehaviorSubject, map, type Observable } from 'rxjs';
-import * as si from 'systeminformation';
 import { CONFIG } from './config';
 import getCpuInfo from './data/cpu';
 import getGpuInfo from './data/gpu';
@@ -181,7 +181,7 @@ export const getStaticServerInfo = (): ServerInfo => {
     ...STATIC_INFO.getValue(),
     os: {
       ...STATIC_INFO.getValue().os,
-      uptime: +si.time().uptime,
+      uptime: uptime(),
     },
     config: CONFIG,
   };
@@ -193,7 +193,7 @@ export const getStaticServerInfoObs = (): Observable<ServerInfo> => {
       ...info,
       os: {
         ...info.os,
-        uptime: +si.time().uptime,
+        uptime: uptime(),
       },
       config: CONFIG,
     })),

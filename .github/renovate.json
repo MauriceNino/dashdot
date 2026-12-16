@@ -19,9 +19,9 @@
       "groupName": "major dependencies"
     },
     {
-      "description": "systeminformation 6 reads mounts from /proc/mounts instead of df, which bypasses the host commands in Docker",
+      "description": "systeminformation is reimplemented in packages/host (fsSize), so its updates get their own PR to be reviewed by hand",
       "matchPackageNames": ["systeminformation"],
-      "allowedVersions": "<6"
+      "groupName": "systeminformation"
     }
   ]
 }
