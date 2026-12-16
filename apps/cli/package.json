@@ -12,17 +12,17 @@
     "@dashdot/host": "*",
     "@dashdot/log": "*",
     "@dashdot/typescript-config": "*",
-    "systeminformation": "5.33.16",
+    "systeminformation": "6.0.2",
     "yargs": "18.2.1"
   },
   "devDependencies": {
     "@types/chai": "5.2.3",
     "@types/jest": "30.0.0",
-    "@types/node": "25.9.13",
+    "@types/node": "26.6.12",
     "chai": "6.3.0",
     "esbuild": "0.28.2",
     "jest": "30.2.0",
     "ts-jest": "29.4.15",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }

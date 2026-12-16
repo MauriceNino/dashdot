@@ -15,10 +15,10 @@
     "@dashdot/typescript-config": "*",
     "@types/chai": "5.2.3",
     "@types/jest": "30.0.0",
-    "@types/node": "25.9.13",
+    "@types/node": "26.6.12",
     "chai": "6.3.0",
     "jest": "30.2.0",
     "ts-jest": "29.4.15",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
