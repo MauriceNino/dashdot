@@ -23,7 +23,7 @@ import {
   legacyEnvWarning,
 } from './legacy-env';
 
-const DEFAULT_CONFIG_FILE = './config/dashdot.yaml';
+export const DEFAULT_CONFIG_FILE = './config/dashdot.yaml';
 
 /**
  * Applies the values of a parsed YAML config to the given config object.

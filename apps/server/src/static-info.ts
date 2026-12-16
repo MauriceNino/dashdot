@@ -1,4 +1,5 @@
 import type { HardwareInfo, ServerInfo } from '@dashdot/common';
+import { c, createLogger, formatBits, formatBytes, table } from '@dashdot/log';
 import { BehaviorSubject, map, type Observable } from 'rxjs';
 import * as si from 'systeminformation';
 import { CONFIG } from './config';
@@ -8,6 +9,8 @@ import getNetworkInfo from './data/network';
 import getOsInfo from './data/os';
 import getRamInfo from './data/ram';
 import getStorageInfo from './data/storage';
+
+const log = createLogger('hardware');
 
 const STATIC_INFO = new BehaviorSubject<HardwareInfo>({
   os: {
@@ -84,10 +87,93 @@ export const loadStaticServerInfo = async (): Promise<void> => {
   await loadInfo('storage', getStorageInfo.static, false);
   await loadInfo('network', getNetworkInfo.static, true);
   await loadInfo('gpu', getGpuInfo.static, false);
+};
 
-  // Without the config, as it is the content of the config file
-  const { config: _, ...info } = getStaticServerInfo();
-  console.log(`Static Server Info: ${JSON.stringify(info)}`);
+/** Logs a summary of the detected hardware of the enabled widgets */
+export const logHardwareSummary = () => {
+  const { os, cpu, ram, network, gpu, storage } = STATIC_INFO.getValue();
+  const widgets = CONFIG.general.widgets;
+  const join = (parts: (string | number | false | undefined)[]) =>
+    parts.filter((p) => p !== false && p !== undefined && p !== '').join(' · ');
+  const rows: string[][] = [];
+
+  if (widgets.os) {
+    rows.push([
+      'OS',
+      join([
+        c.value(`${os.distro} ${os.release}`.trim()),
+        os.kernel && `kernel ${os.kernel}`,
+        os.arch,
+      ]),
+    ]);
+  }
+  if (widgets.cpu) {
+    rows.push([
+      'CPU',
+      join([
+        c.value(`${cpu.brand} ${cpu.model}`.trim()),
+        `${cpu.cores} cores / ${cpu.threads} threads`,
+        cpu.pcores > 0 && `${cpu.pcores} P-cores + ${cpu.ecores} E-cores`,
+        cpu.frequency > 0 && `${cpu.frequency} GHz`,
+      ]),
+    ]);
+  }
+  if (widgets.ram) {
+    const modules = ram.layout
+      .map((m) => [m.brand, m.type, m.frequency && `${m.frequency} MHz`])
+      .map((m) => m.filter(Boolean).join(' '))
+      .filter(Boolean);
+    rows.push([
+      'RAM',
+      join([
+        c.value(formatBytes(ram.size)),
+        modules.length > 0 &&
+          `${ram.layout.length} modules (${[...new Set(modules)].join(', ')})`,
+      ]),
+    ]);
+  }
+  if (widgets.storage) {
+    rows.push([
+      'Storage',
+      join([
+        c.value(`${storage.length} drives`),
+        storage
+          .map((e) => e.raidName ?? e.disks[0]?.device)
+          .filter(Boolean)
+          .join(', '),
+      ]),
+    ]);
+  }
+  if (widgets.network) {
+    rows.push([
+      'Network',
+      join([
+        c.value(network.type || 'unknown'),
+        network.interfaceSpeed > 0 &&
+          `link ${formatBits(network.interfaceSpeed * 1_000_000)}`,
+      ]),
+    ]);
+  }
+  if (widgets.gpu) {
+    rows.push([
+      'GPU',
+      gpu.layout.length > 0
+        ? gpu.layout
+            .map((g) =>
+              join([
+                c.value(`${g.brand} ${g.model}`.trim()),
+                g.memory > 0 && formatBytes(g.memory * 1024 * 1024),
+              ]),
+            )
+            .join(', ')
+        : c.dim('none detected'),
+    ]);
+  }
+
+  log.info('Detected hardware:');
+  log.details(
+    table(rows.map(([name = '', value = '']) => [c.bold(name), value])),
+  );
 };
 
 export const getStaticServerInfo = (): ServerInfo => {

@@ -1,5 +1,5 @@
+import { RUNTIME } from '@dashdot/host';
 import { expect } from 'chai';
-import { RUNTIME } from '../src/config';
 import {
   DynamicStorageMapper,
   getSizesForMounts,

@@ -1,156 +1,425 @@
-import { exec } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { inspect, promisify } from 'node:util';
-import dedent from 'dedent';
+import { readFile, readlink } from 'node:fs/promises';
+import { arch, machine, platform, release, type, version } from 'node:os';
+import { promisify } from 'node:util';
+import {
+  HOST_NAMESPACES,
+  HOST_ROOT,
+  HOST_ROOT_VOLUME,
+  RUNTIME,
+  setupHostCommands,
+} from '@dashdot/host';
+import { banner, c, print, section, silentLogger } from '@dashdot/log';
 import * as si from 'systeminformation';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
+import { getConfigSummary } from './config';
+import { REDACTED, toRedactedJson } from './redact';
 
-const execp = promisify(exec);
-const execpnoerr = async (cmd: string) => {
-  return execp(cmd)
+const execFileP = promisify(execFile);
+
+/** Runs a program (without a shell), returns its output or `undefined` */
+const run = async (file: string, args: string[]) => {
+  return execFileP(file, args)
     .then(({ stdout }) => stdout.trim())
-    .catch(() => '');
+    .catch(() => undefined);
 };
 
-const inspectObj = (obj: unknown): string => {
-  return inspect(obj, {
-    showHidden: false,
-    depth: null,
-    colors: true,
-  });
+/** The yarn version, from the user agent yarn sets for its scripts */
+const getYarnVersion = async () => {
+  return (
+    process.env.npm_config_user_agent?.match(/\byarn\/(\S+)/)?.[1] ??
+    run('yarn', ['--version'])
+  );
 };
+
+const readJson = async (path: string): Promise<Record<string, unknown>> => {
+  return readFile(path, 'utf-8')
+    .then((content) => JSON.parse(content))
+    .catch(() => ({}));
+};
+
+/** A section of `info`: `label  value` rows, and lines below them */
+type Section = {
+  title: string;
+  rows: [label: string, value: string][];
+  lines?: string[];
+};
+
+/**
+ * Prints the sections, with the values of all sections aligned in one
+ * column. Values can have multiple lines, which are indented to the column.
+ */
+const printSections = (sections: Section[]) => {
+  const labels = sections.flatMap(({ rows }) => rows.map(([label]) => label));
+  const width = Math.max(...labels.map((label) => label.length)) + 2;
+
+  for (const { title, rows, lines = [] } of sections) {
+    section(title);
+    print(
+      rows.map(
+        ([label, value]) =>
+          label.padEnd(width) +
+          value.replaceAll('\n', `\n  ${' '.repeat(width)}`),
+      ),
+    );
+    if (lines.length > 0) print(['', ...lines]);
+  }
+};
+
+/** A value, or a gray placeholder if it is unknown */
+const valueOr = (value: unknown, placeholder = 'unknown') => {
+  return value === undefined || value === null || value === ''
+    ? c.gray(placeholder)
+    : c.value(String(value));
+};
+
+const yesNo = (value: boolean) => (value ? c.green('yes') : c.gray('no'));
+
+type CheckResult = 'ok' | 'warn' | 'error';
+
+const CHECK_SYMBOLS: Record<CheckResult, string> = {
+  ok: c.green('✔'),
+  warn: c.yellow('▲'),
+  error: c.red('✖'),
+};
+
+/** The result of a check, with a hint how to fix it below */
+const check = (result: CheckResult, text: string, hint?: string) => {
+  const line = `${CHECK_SYMBOLS[result]} ${result === 'ok' ? text : result === 'warn' ? c.yellow(text) : c.red(text)}`;
+  // Below the text, after the symbol
+  return hint ? `${line}\n  ${c.dim(hint)}` : line;
+};
+
+/** Whether a namespace of the host can be entered (like the server does) */
+const canEnterHostNamespace = async (
+  namespace: keyof typeof HOST_NAMESPACES,
+) => {
+  const output = await run('nsenter', [
+    `--${namespace}=${HOST_NAMESPACES[namespace]}`,
+    '--',
+    'true',
+  ]);
+  return output !== undefined;
+};
+
+/** Whether the container uses the network of the host */
+const usesHostNetwork = async (): Promise<boolean | undefined> => {
+  return Promise.all([
+    readlink('/proc/self/ns/net'),
+    readlink(HOST_NAMESPACES.net),
+  ])
+    .then(([own, host]) => own === host)
+    .catch(() => undefined);
+};
+
+/**
+ * Whether the container is privileged, i.e. its processes may have all
+ * capabilities (the bounding set, which root processes get in full)
+ */
+const isPrivileged = async (): Promise<boolean | undefined> => {
+  try {
+    const status = await readFile('/proc/self/status', 'utf-8');
+    const lastCap = Number(
+      await readFile('/proc/sys/kernel/cap_last_cap', 'utf-8'),
+    );
+    const bounding = BigInt(`0x${status.match(/^CapBnd:\s*(\w+)/m)?.[1]}`);
+    const all = (1n << BigInt(lastCap + 1)) - 1n;
+    return (bounding & all) === all;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Checks the setup of the container, that dash. needs for full support */
+const getContainerChecks = async (): Promise<[string, string][]> => {
+  const uid = process.getuid?.();
+  const [privileged, enterMounts, enterNetwork, hostNetwork] =
+    await Promise.all([
+      isPrivileged(),
+      canEnterHostNamespace('mount'),
+      canEnterHostNamespace('net'),
+      usesHostNetwork(),
+    ]);
+
+  const hostRoot = existsSync(`${HOST_ROOT}/proc/1`)
+    ? check('ok', `mounted at ${HOST_ROOT}`)
+    : existsSync(HOST_ROOT)
+      ? check(
+          'warn',
+          `${HOST_ROOT} exists, but does not contain the host's /proc`,
+          `Mount the root of the host with the ${HOST_ROOT_VOLUME} volume.`,
+        )
+      : check(
+          'error',
+          'not mounted',
+          `Add the ${HOST_ROOT_VOLUME} volume, so dash. can read the host.`,
+        );
+
+  const user =
+    uid === 0
+      ? check('ok', 'root')
+      : check(
+          'error',
+          `uid ${uid}`,
+          'Run the container as root, for full storage and network support.',
+        );
+
+  const privilegedCheck =
+    privileged === true
+      ? check('ok', 'yes')
+      : check(
+          'error',
+          privileged === false ? 'no' : 'unknown',
+          'Run the container with privileged: true, so it can read the host.',
+        );
+
+  const mounts = enterMounts
+    ? check('ok', "the host's mount namespace can be entered")
+    : check(
+        'error',
+        "the host's mount namespace cannot be entered",
+        `Storage info falls back to the mounts in ${HOST_ROOT}.`,
+      );
+
+  const network =
+    hostNetwork === true
+      ? check('ok', 'uses the network of the host')
+      : enterNetwork
+        ? check('ok', "own network, the host's is read through its namespace")
+        : check(
+            'error',
+            "own network, the host's cannot be read",
+            'Use network_mode: host, or a privileged container running as root.',
+          );
+
+  return [
+    ['Host root', hostRoot],
+    ['User', user],
+    ['Privileged', privilegedCheck],
+    ['Host mounts', mounts],
+    ['Host network', network],
+  ];
+};
+
+/** A check with a multi-line text, as lines that are indented to the text */
+const checkLines = (result: CheckResult, text: string) => {
+  return check(result, text.replaceAll('\n', '\n  ')).split('\n');
+};
+
+/** The config section of `info` */
+const getConfigSection = (): Section => {
+  const summary = getConfigSummary();
+  const rows: Section['rows'] = [
+    [
+      'Config file',
+      `${c.value(summary.file)} ${
+        summary.fileExists
+          ? c.dim('(found)')
+          : c.yellow('(not found, the defaults are used)')
+      }`,
+    ],
+    ['DASHDOT_CONFIG', summary.envConfig ? c.value('set') : c.gray('not set')],
+    [
+      'Legacy env vars',
+      summary.legacyEnv.length > 0
+        ? c.yellow(summary.legacyEnv.join(', '))
+        : c.gray('none'),
+    ],
+  ];
+
+  if (summary.error) {
+    return {
+      title: 'Config',
+      rows,
+      lines: checkLines('error', summary.error),
+    };
+  }
+
+  return {
+    title: 'Config',
+    rows,
+    lines: [
+      ...summary.warnings.flatMap((warning) => [
+        ...checkLines('warn', warning),
+        '',
+      ]),
+      `Changed options ${c.dim(`(${summary.changed.length}, compared to the defaults)`)}`,
+      ...summary.changed.map(
+        ([path, value]) => `  ${c.value(path)} ${c.dim('=')} ${value}`,
+      ),
+    ],
+  };
+};
+
+const RAW_DATA_PARTS = {
+  os: {
+    describe: 'show raw os info',
+    collect: async () => ({ osInfo: await si.osInfo() }),
+  },
+  cpu: {
+    describe: 'show raw cpu info',
+    collect: async () => ({
+      cpuInfo: await si.cpu(),
+      cpuLoad: await si.currentLoad(),
+      cpuTemp: await si.cpuTemperature(),
+    }),
+  },
+  ram: {
+    describe: 'show raw ram info',
+    collect: async () => ({
+      memInfo: await si.mem(),
+      memLayout: await si.memLayout(),
+    }),
+  },
+  storage: {
+    describe: 'show raw storage info',
+    collect: async () => ({
+      disks: await si.diskLayout(),
+      sizes: await si.fsSize(),
+      blocks: await si.blockDevices(),
+    }),
+  },
+  network: {
+    describe: 'show raw network info',
+    collect: async () => ({
+      networkInfo: await si.networkInterfaces(),
+      networkStats: await si.networkStats(),
+    }),
+  },
+  gpu: {
+    describe: 'show raw gpu info',
+    collect: async () => ({ gpuInfo: await si.graphics() }),
+  },
+} satisfies Record<
+  string,
+  { describe: string; collect: () => Promise<Record<string, unknown>> }
+>;
+
+type RawDataPart = keyof typeof RAW_DATA_PARTS;
+const RAW_DATA_PART_NAMES = Object.keys(RAW_DATA_PARTS) as RawDataPart[];
 
 yargs(hideBin(process.argv))
   .scriptName('yarn cli')
-  .usage('yarn cli command [options...]')
+  .usage('yarn cli <command> [options...]')
   .command(
     'info',
     'show general information about your installation',
     (yargs) => yargs,
     async () => {
-      const isDocker = existsSync('/.dockerenv');
-      const isPodman = existsSync('/run/.containerenv');
-      const yarnVersion = await execpnoerr('yarn --version');
-      const nodeVersion = await execpnoerr('node --version');
-      const buildInfoJson = await execpnoerr('cat version.json');
-      const gitHash = await execpnoerr('git log -1 --format="%H"');
-      const platform = await execpnoerr('uname -a');
+      const [yarnVersion, gitHash, buildInfo] = await Promise.all([
+        getYarnVersion(),
+        run('git', ['log', '-1', '--format=%H']),
+        readJson('version.json'),
+      ]);
+      const env = process.env;
 
-      const runningInDocker = await execpnoerr(
-        'echo $DASHDOT_RUNNING_IN_DOCKER',
-      );
-      const image = await execpnoerr('echo $DASHDOT_IMAGE');
-      const buildInfo = JSON.parse(buildInfoJson || '{}');
-      const version = buildInfo.version ?? 'unknown';
-      const buildhash = buildInfo.buildhash ?? gitHash;
+      const inDocker = existsSync('/.dockerenv');
+      const inDockerEnv = env.DASHDOT_RUNNING_IN_DOCKER === 'true';
+      const inPodman = existsSync('/run/.containerenv');
+      const containerChecks =
+        inDocker || inDockerEnv || inPodman ? await getContainerChecks() : [];
 
-      console.log(
-        dedent`
-          INFO
-          =========
-          Yarn: ${yarnVersion}
-          Node: ${nodeVersion}
-          Dash: ${version}
-
-          Cwd: ${process.cwd()}
-          Hash: ${buildhash}
-          Platform: ${platform}
-          Docker image: ${image}
-          In Docker: ${isDocker}
-          In Docker (env): ${runningInDocker}
-          In Podman: ${isPodman}`,
-      );
+      banner([]);
+      printSections([
+        {
+          title: 'Installation',
+          rows: [
+            ['Dash', valueOr(buildInfo.version, 'development build')],
+            ['Build hash', valueOr(buildInfo.buildhash ?? gitHash)],
+            ['Docker image', valueOr(env.DASHDOT_IMAGE, 'none')],
+            ['Node', valueOr(process.version)],
+            ['Yarn', valueOr(yarnVersion)],
+          ],
+        },
+        {
+          title: 'System',
+          rows: [
+            ['Platform', valueOr(`${platform()} ${arch()}`)],
+            [
+              'Kernel',
+              valueOr(`${type()} ${release()} ${version()} ${machine()}`),
+            ],
+          ],
+        },
+        {
+          title: 'Container',
+          rows: [
+            ['In Docker', yesNo(inDocker)],
+            ['In Docker (env)', yesNo(inDockerEnv)],
+            ['In Podman', yesNo(inPodman)],
+            ...containerChecks,
+          ],
+        },
+        getConfigSection(),
+      ]);
+      console.log();
     },
   )
   .command(
     'raw-data',
-    'show the raw data that is collected in the backend for specific parts',
-    (yargs) =>
-      yargs
-        .option('os', {
+    'show the raw data that is collected in the backend for specific parts (all of them, if none is given)',
+    (yargs) => {
+      let y = yargs;
+      for (const name of RAW_DATA_PART_NAMES) {
+        y = y.option(name, {
           boolean: true,
-          describe: 'show raw os info',
-        })
-        .option('cpu', {
-          boolean: true,
-          describe: 'show raw cpu info',
-        })
-        .option('ram', {
-          boolean: true,
-          describe: 'show raw ram info',
-        })
-        .option('storage', {
-          boolean: true,
-          describe: 'show raw storage info',
-        })
-        .option('network', {
-          boolean: true,
-          describe: 'show raw network info',
-        })
-        .option('gpu', {
-          boolean: true,
-          describe: 'show raw gpu info',
-        }),
+          describe: RAW_DATA_PARTS[name].describe,
+        }) as typeof yargs;
+      }
+      return y;
+    },
     async (args) => {
-      console.log(
-        dedent`
-          If you were asked to paste the output of this command, please post only the following:
+      const selected = RAW_DATA_PART_NAMES.filter((name) => args[name]);
+      const parts = selected.length > 0 ? selected : RAW_DATA_PART_NAMES;
 
-          - On GitHub: Everything between (and excluding) the lines
-          - On Discord: Everything between (and including) the \`\`\`
+      // The hints go to stderr, so only the part to paste goes to stdout
+      // (e.g. when writing it to a file with `> output.txt`)
+      const hint = (lines: string[]) => console.error(lines.join('\n'));
+      const separator = c.dim('─'.repeat(60));
 
-          ${'-'.repeat(40)}
+      hint([
+        '',
+        `${c.heading('Raw data')} ${c.dim(`(${parts.join(', ')})`)}`,
+        '',
+        `If you were asked to paste this output, only paste the part between the ${c.dim('───')} lines.`,
+        c.dim(
+          `Personal information (host name, serial numbers, MAC and IPv6 addresses) is replaced with ${REDACTED}.`,
+        ),
+        c.dim(
+          'It is a code block, which shows correctly on GitHub and Discord.',
+        ),
+        '',
+      ]);
 
-          <details>
-            <summary>Output:</summary>
-
-          \`\`\`js
-        `,
-      );
-
-      if (args.os) {
-        console.log('const osInfo = ', inspectObj(await si.osInfo()));
-      }
-      if (args.cpu) {
-        console.log('const cpuInfo = ', inspectObj(await si.cpu()));
-        console.log('const cpuLoad = ', inspectObj(await si.currentLoad()));
-        console.log('const cpuTemp = ', inspectObj(await si.cpuTemperature()));
-      }
-      if (args.ram) {
-        console.log('const memInfo = ', inspectObj(await si.mem()));
-        console.log('const memLayout = ', inspectObj(await si.memLayout()));
-      }
-      if (args.storage) {
-        console.log('const disks = ', inspectObj(await si.diskLayout()));
-        console.log('const sizes = ', inspectObj(await si.fsSize()));
-        console.log('const blocks = ', inspectObj(await si.blockDevices()));
-      }
-      if (args.network) {
-        console.log(
-          'const networkInfo = ',
-          inspectObj(await si.networkInterfaces()),
-        );
-        console.log(
-          'const networkStats = ',
-          inspectObj(await si.networkStats()),
-        );
-      }
-      if (args.gpu) {
-        console.log('const gpuInfo = ', inspectObj(await si.graphics()));
+      // In Docker, read the storage info through the host's mount namespace,
+      // like the server does. If that is not possible, `info` explains why.
+      if (RUNTIME.running_in_docker && parts.includes('storage')) {
+        await setupHostCommands(silentLogger);
       }
 
-      console.log(
-        dedent`
-          \`\`\`
-          
-          </details>
-          
-          ${'-'.repeat(40)}
-        `,
-      );
+      hint([separator]);
+
+      console.log('```js');
+      for (const part of parts) {
+        const data = await RAW_DATA_PARTS[part].collect();
+        for (const [name, value] of Object.entries(data)) {
+          console.log(`const ${name} = ${toRedactedJson(value)};`);
+        }
+      }
+      console.log('```');
+
+      hint([separator, '']);
     },
   )
-  .demandCommand(1, 1, 'You need to specify a single command')
+  .demandCommand(1, 'Please specify a command.')
+  .version(false)
   .strict()
+  .fail((message, error, yargs) => {
+    if (error) throw error;
+    yargs.showHelp();
+    console.error(`\n${c.red(`✖ ${message}`)}`);
+    process.exit(1);
+  })
   .parse();

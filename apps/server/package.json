@@ -14,6 +14,9 @@
   "dependencies": {
     "@dashdot/common": "*",
     "@dashdot/config": "*",
+    "@dashdot/config-loader": "*",
+    "@dashdot/host": "*",
+    "@dashdot/log": "*",
     "@dashdot/typescript-config": "*",
     "compression": "1.8.2",
     "cors": "2.8.6",

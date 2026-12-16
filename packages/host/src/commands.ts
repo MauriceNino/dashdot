@@ -3,16 +3,22 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { RUNTIME } from './config';
-import { fromHost, resolveHostPath } from './utils';
+import { c, createLogger, type Logger } from '@dashdot/log';
+import {
+  fromHost,
+  HOST_ROOT,
+  HOST_ROOT_VOLUME,
+  resolveHostPath,
+} from './paths';
+import { RUNTIME } from './runtime';
 
 const execP = promisify(exec);
 
 // The namespaces of the host's init process, reachable through the host's
 // /proc in /mnt/host, so the container does not need `pid: host`
-const HOST_NAMESPACES = {
-  mount: '/mnt/host/proc/1/ns/mnt',
-  net: '/mnt/host/proc/1/ns/net',
+export const HOST_NAMESPACES = {
+  mount: `${HOST_ROOT}/proc/1/ns/mnt`,
+  net: `${HOST_ROOT}/proc/1/ns/net`,
 };
 
 /**
@@ -74,11 +80,11 @@ const findHostCommands = async (
   );
 };
 
-const warnStorageFallback = (reason: string, fix = '') => {
-  console.warn(
-    `Reading storage info through /mnt/host, because ${reason}. ` +
+const warnStorageFallback = (log: Logger, reason: string, fix = '') => {
+  log.warn(
+    `Reading storage info through ${c.value(HOST_ROOT)}, because ${reason}.\n` +
       'Drives whose file system is also mounted as a volume into the container ' +
-      `(e.g. the ./config folder) may show no usage.${fix}`,
+      `(e.g. the ./config folder) may show no usage.${fix ? `\n${fix}` : ''}`,
   );
 };
 
@@ -90,9 +96,11 @@ const warnStorageFallback = (reason: string, fix = '') => {
  *
  * This needs a privileged container that runs as root. Otherwise, the
  * commands of the container are used as before, and a warning explains the
- * limits of that.
+ * limits of that. What happens is logged with `log`.
  */
-export const setupHostCommands = async (): Promise<void> => {
+export const setupHostCommands = async (
+  log: Logger = createLogger('storage'),
+): Promise<void> => {
   if (!RUNTIME.running_in_docker) return;
 
   let commands: Record<string, string>;
@@ -104,11 +112,12 @@ export const setupHostCommands = async (): Promise<void> => {
   } catch (e) {
     const error = (e as { stderr?: string }).stderr?.trim();
     warnStorageFallback(
+      log,
       process.getuid?.() !== 0
         ? 'the container runs as a non-root user'
         : `the host's mount namespace cannot be entered (${error})`,
-      ' For full support, run the container as root and privileged, with the ' +
-        '"/:/mnt/host:ro" volume.',
+      'For full support, run the container as root and privileged, with the ' +
+        `${c.value(HOST_ROOT_VOLUME)} volume.`,
     );
     return;
   }
@@ -116,7 +125,10 @@ export const setupHostCommands = async (): Promise<void> => {
 
   const missing = REQUIRED_COMMANDS.filter((command) => !commands[command]);
   if (missing.length > 0) {
-    warnStorageFallback(`${missing.join(' and ')} cannot be found on the host`);
+    warnStorageFallback(
+      log,
+      `${missing.join(' and ')} cannot be found on the host`,
+    );
     return;
   }
 
@@ -131,7 +143,11 @@ export const setupHostCommands = async (): Promise<void> => {
   process.env.PATH = `${dir}:${process.env.PATH}`;
   usingHostCommands = true;
 
-  console.log(
-    `Running ${Object.values(commands).join(', ')} on the host for storage info`,
+  log.success(
+    `Reading storage info through the host's mount namespace (running ${Object.values(
+      commands,
+    )
+      .map((command) => c.value(command))
+      .join(', ')} on the host)`,
   );
 };

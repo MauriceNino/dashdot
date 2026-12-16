@@ -1,8 +1,8 @@
 import type { GpuInfo, GpuLoad } from '@dashdot/common';
+import { toNumber } from '@dashdot/config-loader';
 import * as si from 'systeminformation';
 import { CONFIG, CONFIG_META } from '../config';
 import { selectDevices, syncDevices } from '../config/devices';
-import { toNumber } from '../config/legacy-env';
 
 type Controller = si.Systeminformation.GraphicsControllerData;
 

@@ -1,15 +1,17 @@
 import { exec as exaca } from 'node:child_process';
 import * as fs from 'node:fs';
 import { promisify } from 'node:util';
+import { HOST_ROOT, onHost, RUNTIME } from '@dashdot/host';
+import { c, createLogger } from '@dashdot/log';
 import * as si from 'systeminformation';
-import { CONFIG, RUNTIME } from './config';
-import { onHost } from './host-commands';
+import { CONFIG } from './config';
 import { PLATFORM_IS_WINDOWS } from './utils';
 
 const exec = promisify(exaca);
+const log = createLogger('network');
 
 const NET_PATH = RUNTIME.running_in_docker
-  ? '/mnt/host/sys/class/net/'
+  ? `${HOST_ROOT}/sys/class/net/`
   : '/sys/class/net/';
 const NET_PATH_INTERNAL = '/internal_mnt/host_sys/class/net/';
 
@@ -36,15 +38,16 @@ const getDefaultIface = async (): Promise<string | undefined> => {
     const iface = ifaces[0]?.trim();
 
     if (ifaces.length > 1) {
-      console.warn(
-        `Multiple default network interfaces found [${ifaces.join(
-          ', ',
-        )}], using "${iface}"`,
+      log.warn(
+        `Multiple default network interfaces found (${ifaces
+          .map((i) => c.value(i))
+          .join(', ')}), using ${c.value(iface ?? '')}.\n` +
+          'Set network.use_interface to choose a different one.',
       );
     }
     return iface;
-  } catch (_e) {
-    console.error('Could not get default iface path');
+  } catch (e) {
+    log.warn('Could not detect the default network interface:', e);
     return undefined;
   }
 };
@@ -52,7 +55,7 @@ const getDefaultIface = async (): Promise<string | undefined> => {
 const setupIfacePath = async (defaultIface: string) => {
   if (fs.existsSync(`${NET_PATH}${defaultIface}`)) {
     NET_INTERFACE_PATH = `${NET_PATH}${defaultIface}`;
-    console.log(`Using default network interface "${defaultIface}"`);
+    log.success(`Using network interface ${c.value(defaultIface)}`);
   } else if (RUNTIME.running_in_docker) {
     const mountpoint = `${NET_PATH_INTERNAL}${defaultIface}`;
     await exec(`mkdir -p /internal_mnt/host_sys/`);
@@ -62,16 +65,16 @@ const setupIfacePath = async (defaultIface: string) => {
 
     if (fs.existsSync(mountpoint)) {
       NET_INTERFACE_PATH = mountpoint;
-      console.log(
-        `Using internally mounted network interface "${defaultIface}"`,
+      log.success(
+        `Using network interface ${c.value(defaultIface)} ${c.dim("(through the host's sysfs)")}`,
       );
     } else {
-      console.warn(
-        `Network interface "${defaultIface}" not successfully mounted`,
+      log.warn(
+        `Could not mount the sysfs of network interface ${c.value(defaultIface)}`,
       );
     }
   } else {
-    console.warn(`No path for iface "${defaultIface}" found`);
+    log.warn(`Network interface ${c.value(defaultIface)} not found`);
   }
 };
 
@@ -82,20 +85,22 @@ export const setupNetworking = async () => {
   }
 
   if (!NET_INTERFACE_PATH) {
-    console.log('Using default network interface with no modifications');
+    log.info(
+      'Reading network stats of the default interface through systeminformation',
+    );
   }
 };
 
 export const setupHostSpecific = async () => {
   if (PLATFORM_IS_WINDOWS) {
-    console.log('Acquiring Windows Persistent Powershell');
+    createLogger('server').info('Starting persistent PowerShell');
     si.powerShellStart();
   }
 };
 
 export const tearDownHostSpecific = () => {
   if (PLATFORM_IS_WINDOWS) {
-    console.log('Releasing Windows Persistent Powershell');
+    createLogger('server').info('Releasing persistent PowerShell');
     si.powerShellRelease();
   }
 };

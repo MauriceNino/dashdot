@@ -8,15 +8,13 @@ import {
   type StorageDeviceConfig,
   type StorageRaidConfig,
 } from '@dashdot/config';
+import { splitPair, toNumber } from '@dashdot/config-loader';
+import { toHostPath } from '@dashdot/host';
+import { formatBytes } from '@dashdot/log';
 import * as si from 'systeminformation';
 import { CONFIG, CONFIG_META } from '../../config';
 import { syncDevices } from '../../config/devices';
-import { splitPair, toNumber } from '../../config/legacy-env';
-import {
-  isDeviceOrPartition,
-  PLATFORM_IS_WINDOWS,
-  toHostPath,
-} from '../../utils';
+import { isDeviceOrPartition, PLATFORM_IS_WINDOWS } from '../../utils';
 import { getSizesForMounts } from './dynamic';
 
 type Block = si.Systeminformation.BlockDevicesData;
@@ -266,17 +264,6 @@ export const getDetectedStorage = (
   return detected;
 };
 
-const formatSize = (bytes: number) => {
-  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${Number(value.toFixed(1))} ${units[unit]}`;
-};
-
 type StorageFilters = Pick<
   Config['storage']['auto_add_new_devices'],
   'ignored_devices' | 'ignored_fs_types'
@@ -315,7 +302,7 @@ export const toDetectedEntries = (
       label: [
         drive.brand,
         drive.type,
-        formatSize(drive.size),
+        formatBytes(drive.size),
         ignoredReason && `disabled by default (${ignoredReason})`,
       ]
         .filter(Boolean)
@@ -328,7 +315,7 @@ export const toDetectedEntries = (
   }),
   'storage.raids': detected.raids.map((raid) => ({
     id: raid.id,
-    label: `${raid.type}, ${formatSize(raid.size)}, drives: ${raid.drives.join(', ')}`,
+    label: `${raid.type}, ${formatBytes(raid.size)}, drives: ${raid.drives.join(', ')}`,
     values: { label: raid.label, type: raid.type },
   })),
 });
@@ -556,19 +543,6 @@ export default async (): Promise<StorageInfo> => {
     toDetectedEntries(detected),
     getLegacyStorageConfig(sizes),
   );
-
-  for (const device of CONFIG.storage.devices) {
-    if (
-      device.enabled &&
-      device.virtual &&
-      getSizesForMounts(PLATFORM_IS_WINDOWS, sizes, device.mounts ?? [])
-        .length === 0
-    ) {
-      console.warn(
-        `[config] None of the mounts of the virtual drive "${device.id}" in "storage.devices" were found.`,
-      );
-    }
-  }
 
   return buildStorageLayout(
     layout,

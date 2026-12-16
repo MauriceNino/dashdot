@@ -1,7 +1,11 @@
+// Needs to be the first import, so that all output is colored
+import './colors';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { urlJoin } from '@dashdot/common';
+import { RUNTIME, setupHostCommands } from '@dashdot/host';
+import { banner, c, createLogger, section } from '@dashdot/log';
 import compression from 'compression';
 import cors from 'cors';
 import cronParser from 'cronstrue';
@@ -10,10 +14,10 @@ import { lookup as mimeLookup } from 'mime-types';
 import cron from 'node-cron';
 import type { Unsubscribable } from 'rxjs';
 import { Server } from 'socket.io';
-import { CONFIG } from './config';
+import { CONFIG, logConfigLoad } from './config';
 import getNetworkInfo from './data/network';
+import { logStorageReport } from './data/storage/report';
 import { getDynamicServerInfo } from './dynamic-info';
-import { setupHostCommands } from './host-commands';
 import {
   setupHostSpecific,
   setupNetworking,
@@ -24,7 +28,38 @@ import {
   getStaticServerInfoObs,
   loadInfo,
   loadStaticServerInfo,
+  logHardwareSummary,
 } from './static-info';
+
+const log = createLogger('server');
+
+const getVersionFile = (): { version?: string; buildhash?: string } => {
+  try {
+    return JSON.parse(
+      readFileSync(path.join(__dirname, '../../../version.json'), 'utf-8'),
+    );
+  } catch (_e) {
+    // Missing on from-source builds
+    return {};
+  }
+};
+const versionFile = getVersionFile();
+
+banner([
+  c.dim(
+    [
+      versionFile.version
+        ? `v${versionFile.version}${versionFile.buildhash ? ` (${versionFile.buildhash.slice(0, 7)})` : ''}`
+        : 'development build',
+      `node ${process.version}`,
+      `${process.platform} ${process.arch}`,
+      RUNTIME.running_in_docker ? 'docker' : 'native',
+    ].join(' · '),
+  ),
+]);
+
+section('Config');
+logConfigLoad();
 
 const app = express();
 const router = express.Router();
@@ -61,20 +96,6 @@ if (process.env.NODE_ENV === 'production') {
 
 // Allow integrations
 if (CONFIG.server.enable_integrations) {
-  const getVersionFile = () => {
-    try {
-      return JSON.parse(
-        readFileSync(path.join(__dirname, '../../../version.json'), 'utf-8'),
-      );
-    } catch (_e) {
-      console.warn(
-        'Version file not found. This is normal on from-source builds.',
-      );
-      return {};
-    }
-  };
-
-  const versionFile = getVersionFile();
   router.get('/config', (_, res) => {
     res.send({
       config: CONFIG,
@@ -90,12 +111,24 @@ if (CONFIG.server.enable_integrations) {
 
 // Launch the server
 server.listen(CONFIG.server.port, async () => {
-  console.log(`listening on *:${CONFIG.server.port}`);
-
+  section('Setup');
   await setupHostSpecific();
-  await setupNetworking();
   await setupHostCommands();
+  if (CONFIG.general.widgets.network) await setupNetworking();
+
+  section('Hardware');
   await loadStaticServerInfo();
+  logHardwareSummary();
+
+  if (CONFIG.general.widgets.storage) {
+    section('Storage');
+    try {
+      await logStorageReport(getStaticServerInfo().storage);
+    } catch (e) {
+      createLogger('storage').warn('Could not list the mounts:', e);
+    }
+  }
+
   const obs = getDynamicServerInfo();
 
   // Allow integrations
@@ -163,50 +196,63 @@ server.listen(CONFIG.server.port, async () => {
     });
   });
 
+  section('Server');
+  if (CONFIG.server.enable_integrations) {
+    log.info('Integrations (API and CORS) are enabled');
+  }
+
   if (CONFIG.general.widgets.network) {
-    try {
-      console.log('Running speed-test (this may take a few minutes)...');
-
-      if (CONFIG.network.speed_test.interval_cron) {
-        if (cron.validate(CONFIG.network.speed_test.interval_cron)) {
-          console.log(
-            `Speed-test interval cron expression: ${
-              CONFIG.network.speed_test.interval_cron
-            } (${cronParser.toString(CONFIG.network.speed_test.interval_cron)})`,
-          );
-        } else {
-          console.warn(
-            `Invalid cron expression: ${CONFIG.network.speed_test.interval_cron}`,
-          );
-        }
+    const netLog = createLogger('network');
+    const cronExpr = CONFIG.network.speed_test.interval_cron;
+    if (cronExpr) {
+      if (cron.validate(cronExpr)) {
+        netLog.info(
+          `Speed test schedule: ${c.value(cronExpr)} ${c.dim(`(${cronParser.toString(cronExpr)})`)}`,
+        );
+      } else {
+        netLog.warn(
+          `Invalid cron expression in network.speed_test.interval_cron: ${cronExpr}`,
+        );
       }
+    } else {
+      netLog.info(
+        `Speed test schedule: every ${c.value(`${CONFIG.network.speed_test.interval} minutes`)}`,
+      );
+    }
 
+    try {
+      netLog.info('Running speed test (this may take a few minutes)...');
       await loadInfo('network', () => getNetworkInfo.speedTest(true), true);
     } catch (e) {
-      console.warn(e);
+      netLog.warn('Speed test failed:', e);
     }
 
     obs.speedTest.subscribe({
-      error: (e) => console.warn(e),
+      error: (e) => netLog.warn('Speed test failed:', e),
     });
   }
 });
 
-server.on('error', console.error);
+server.on('error', (e) => log.error('Server error:', e));
 
 process.on('uncaughtException', (e) => {
-  console.error(e);
+  log.error('Uncaught exception:', e);
   tearDownHostSpecific();
   process.exit(1);
 });
 
 process.on('unhandledRejection', (e) => {
-  console.error(e);
+  log.error('Unhandled promise rejection:', e);
   tearDownHostSpecific();
   process.exit(1);
 });
 
 process.on('SIGINT', () => {
-  console.info('SIGINT signal received.');
+  log.info('Received SIGINT, shutting down.');
+  process.exit(0);
+});
+
+process.on('SIGTERM', () => {
+  log.info('Received SIGTERM, shutting down.');
   process.exit(0);
 });

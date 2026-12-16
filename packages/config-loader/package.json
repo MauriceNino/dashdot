@@ -1,0 +1,22 @@
+{
+  "name": "@dashdot/config-loader",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "types:check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dashdot/config": "*",
+    "yaml": "2.8.2"
+  },
+  "devDependencies": {
+    "@dashdot/typescript-config": "*",
+    "@types/node": "25.9.13",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,7 +1,7 @@
 import { RaidType, type StorageInfo } from '@dashdot/common';
 import type { StorageDeviceConfig, StorageRaidConfig } from '@dashdot/config';
+import { RUNTIME } from '@dashdot/host';
 import { expect } from 'chai';
-import { RUNTIME } from '../src/config';
 import {
   buildStorageLayout,
   calculateRaidSize,

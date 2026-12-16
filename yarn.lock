@@ -1248,10 +1248,19 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@dashdot/cli@workspace:apps/cli"
   dependencies:
+    "@dashdot/config-loader": "npm:*"
+    "@dashdot/host": "npm:*"
+    "@dashdot/log": "npm:*"
     "@dashdot/typescript-config": "npm:*"
-    dedent: "npm:1.7.2"
+    "@types/chai": "npm:5.2.3"
+    "@types/jest": "npm:30.0.0"
+    "@types/node": "npm:25.9.13"
+    chai: "npm:6.3.0"
     esbuild: "npm:0.28.2"
+    jest: "npm:30.2.0"
     systeminformation: "npm:5.33.16"
+    ts-jest: "npm:29.4.15"
+    typescript: "npm:5.9.3"
     yargs: "npm:18.2.1"
   languageName: unknown
   linkType: soft
@@ -1262,6 +1271,18 @@ __metadata:
   dependencies:
     "@dashdot/config": "npm:*"
     "@dashdot/typescript-config": "npm:*"
+  languageName: unknown
+  linkType: soft
+
+"@dashdot/config-loader@npm:*, @dashdot/config-loader@workspace:packages/config-loader":
+  version: 0.0.0-use.local
+  resolution: "@dashdot/config-loader@workspace:packages/config-loader"
+  dependencies:
+    "@dashdot/config": "npm:*"
+    "@dashdot/typescript-config": "npm:*"
+    "@types/node": "npm:25.9.13"
+    typescript: "npm:5.9.3"
+    yaml: "npm:2.8.2"
   languageName: unknown
   linkType: soft
 
@@ -1312,12 +1333,41 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@dashdot/host@npm:*, @dashdot/host@workspace:packages/host":
+  version: 0.0.0-use.local
+  resolution: "@dashdot/host@workspace:packages/host"
+  dependencies:
+    "@dashdot/log": "npm:*"
+    "@dashdot/typescript-config": "npm:*"
+    "@types/node": "npm:25.9.13"
+    typescript: "npm:5.9.3"
+  languageName: unknown
+  linkType: soft
+
+"@dashdot/log@npm:*, @dashdot/log@workspace:packages/log":
+  version: 0.0.0-use.local
+  resolution: "@dashdot/log@workspace:packages/log"
+  dependencies:
+    "@dashdot/typescript-config": "npm:*"
+    "@types/chai": "npm:5.2.3"
+    "@types/jest": "npm:30.0.0"
+    "@types/node": "npm:25.9.13"
+    chai: "npm:6.3.0"
+    jest: "npm:30.2.0"
+    ts-jest: "npm:29.4.15"
+    typescript: "npm:5.9.3"
+  languageName: unknown
+  linkType: soft
+
 "@dashdot/server@workspace:apps/server":
   version: 0.0.0-use.local
   resolution: "@dashdot/server@workspace:apps/server"
   dependencies:
     "@dashdot/common": "npm:*"
     "@dashdot/config": "npm:*"
+    "@dashdot/config-loader": "npm:*"
+    "@dashdot/host": "npm:*"
+    "@dashdot/log": "npm:*"
     "@dashdot/typescript-config": "npm:*"
     "@types/chai": "npm:5.2.3"
     "@types/compression": "npm:^1"

@@ -2,6 +2,7 @@ import { exec as cexec } from 'node:child_process';
 import fs from 'node:fs';
 import { promisify } from 'node:util';
 import { capFirst, type NetworkInfo, type NetworkLoad } from '@dashdot/common';
+import { c, createLogger, formatBits } from '@dashdot/log';
 import dedent from 'dedent';
 import * as si from 'systeminformation';
 import { CONFIG } from '../config';
@@ -9,6 +10,7 @@ import { NET_INTERFACE_PATH } from '../setup';
 import { PLATFORM_IS_WINDOWS } from '../utils';
 
 const exec = promisify(cexec);
+const log = createLogger('network');
 
 const commandExists = async (command: string): Promise<boolean> => {
   try {
@@ -95,7 +97,7 @@ export default {
           net.interfaceSpeed =
             Number.isNaN(numValue) || numValue === -1 ? 0 : numValue;
         } catch (e) {
-          console.warn(e);
+          log.warn('Could not read the interface speed:', e);
 
           net.interfaceSpeed = 0;
         }
@@ -181,8 +183,11 @@ export default {
     }
 
     if (printResult) {
-      console.log(
-        `Speed-test completed successfully [${usedRunner}]: ${JSON.stringify(result)}`,
+      const seconds = ((Date.now() - startMsSinceEpoch) / 1000).toFixed(0);
+      log.success(
+        `Speed test finished ${c.dim(`(${usedRunner}, ${seconds}s)`)}: ` +
+          `${c.green('↓')} ${c.value(formatBits(result.speedDown ?? 0))}  ` +
+          `${c.blue('↑')} ${c.value(formatBits(result.speedUp ?? 0))}`,
       );
     }
 

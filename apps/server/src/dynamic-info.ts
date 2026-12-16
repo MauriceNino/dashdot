@@ -1,3 +1,4 @@
+import { createLogger } from '@dashdot/log';
 import cron from 'node-cron';
 import {
   debounceTime,
@@ -21,6 +22,8 @@ import getNetworkInfo from './data/network';
 import getRamInfo from './data/ram';
 import getStorageInfo from './data/storage';
 import { loadInfo } from './static-info';
+
+const log = createLogger('server');
 
 export class LazyObservable<T> implements Subscribable<T> {
   private observers: Array<Partial<Observer<any>> | ((value: any) => void)> =
@@ -91,13 +94,11 @@ export class LazyObservable<T> implements Subscribable<T> {
     const buffer = new ReplaySubject<T>(this.bufferSize);
 
     this.dataFactory()
-      .then((value) => {
-        console.log(
-          `First measurement [${this.name}]: ${JSON.stringify(value)}`,
-        );
-        buffer.next(value);
-      })
-      .catch((err) => buffer.error(err));
+      .then((value) => buffer.next(value))
+      .catch((err) => {
+        log.error(`Could not read the ${this.name} load:`, err);
+        buffer.error(err);
+      });
 
     interval(this.intervalMs)
       .pipe(mergeMap(this.dataFactory), takeUntil(this.stop))

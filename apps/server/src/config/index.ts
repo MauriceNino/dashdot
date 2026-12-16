@@ -3,11 +3,14 @@ import {
   type LoadConfigOptions,
   type LoadConfigResult,
   loadConfig,
-} from './loader';
+} from '@dashdot/config-loader';
+import { createLogger } from '@dashdot/log';
+
+const log = createLogger('config');
 
 /** A malformed or invalid config stops the server */
 export const exitWithConfigError = (message: string): never => {
-  console.error(`[config] ${message}`);
+  log.error(message);
   process.exit(1);
 };
 
@@ -25,14 +28,11 @@ export const getLoadOptions = (
     : { env, cwd, writeFile: true };
 
 /**
- * Loads the config and logs what happened. Throws if the config is invalid.
+ * Loads the config. Throws if the config is invalid. What happened is logged
+ * later with `logConfigLoad`, after the start banner.
  */
 export const loadServerConfig = (options: LoadConfigOptions) => {
   const { config, ...meta }: LoadConfigResult = loadConfig(options);
-
-  for (const line of meta.info) console.log(`[config] ${line}`);
-  for (const line of meta.warnings) console.warn(`[config] ${line}`);
-
   return { config, meta: { ...meta, writeFile: options.writeFile } };
 };
 
@@ -53,8 +53,11 @@ export const CONFIG_META: Omit<LoadConfigResult, 'config'> & {
   writeFile: boolean;
 } = loaded.meta;
 
-/** Information about the environment, that is not part of the config */
-export const RUNTIME = {
-  /** Set by the Docker images */
-  running_in_docker: process.env.DASHDOT_RUNNING_IN_DOCKER === 'true',
+/** Logs what happened while loading the config */
+export const logConfigLoad = () => {
+  if (CONFIG_META.info.length === 0) {
+    log.info('Using the default config (no config file).');
+  }
+  for (const line of CONFIG_META.info) log.info(line);
+  for (const line of CONFIG_META.warnings) log.warn(line);
 };

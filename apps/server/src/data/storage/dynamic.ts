@@ -1,13 +1,9 @@
 import { type StorageInfo, type StorageLoad, sumUp } from '@dashdot/common';
+import { fromHostMount, toHostPath } from '@dashdot/host';
 import * as si from 'systeminformation';
 import { CONFIG } from '../../config';
-import { fromHostMount } from '../../host-commands';
 import { getStaticServerInfo } from '../../static-info';
-import {
-  isDeviceOrPartition,
-  PLATFORM_IS_WINDOWS,
-  toHostPath,
-} from '../../utils';
+import { isDeviceOrPartition, PLATFORM_IS_WINDOWS } from '../../utils';
 
 type Block = si.Systeminformation.BlockDevicesData;
 type Size = si.Systeminformation.FsSizeData;
@@ -177,38 +173,49 @@ export class DynamicStorageMapper {
     return calculatedSize + preAllocated;
   }
 
+  /**
+   * The mounts whose usage counts towards an entry, and where they come from:
+   * configured in `mounts` (always for virtual drives), or detected from the
+   * partitions of the drive.
+   */
+  public getEntryMounts(entry: Entry): {
+    source: 'configured' | 'detected';
+    sizes: Size[];
+    deviceBlocks: Block[];
+  } {
+    const { virtual, mounts } = entry;
+
+    if (virtual || mounts) {
+      return {
+        source: 'configured',
+        sizes: getSizesForMounts(this.hostWin32, this.sizes, mounts ?? []),
+        deviceBlocks: virtual ? [] : this.getBlocksForEntry(entry),
+      };
+    }
+
+    const deviceBlocks = this.getBlocksForEntry(entry);
+    return {
+      source: 'detected',
+      sizes: this.getSizesForBlocks(deviceBlocks),
+      deviceBlocks,
+    };
+  }
+
   public getMappedLayout() {
     return this.layout.map((entry) => {
       const { size, virtual, mounts } = entry;
+      const { sizes, deviceBlocks } = this.getEntryMounts(entry);
 
       if (virtual) {
-        const sizes = getSizesForMounts(
-          this.hostWin32,
-          this.sizes,
-          mounts ?? [],
-        );
         // No mount found
         return sizes.length === 0 ? -1 : sumUp(sizes, 'used');
       }
 
-      const deviceBlocks = this.getBlocksForEntry(entry);
-
       // Configured mounts: only those are counted. Otherwise, the mounts of
       // the drive are detected.
-      if (mounts) {
-        if (mounts.length === 0) return 0;
-        return this.getUsedSize(
-          getSizesForMounts(this.hostWin32, this.sizes, mounts),
-          deviceBlocks,
-          size,
-        );
-      }
+      if (mounts?.length === 0) return 0;
 
-      return this.getUsedSize(
-        this.getSizesForBlocks(deviceBlocks),
-        deviceBlocks,
-        size,
-      );
+      return this.getUsedSize(sizes, deviceBlocks, size);
     });
   }
 }

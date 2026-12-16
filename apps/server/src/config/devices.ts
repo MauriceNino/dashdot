@@ -11,6 +11,17 @@ import {
   setDetectedList,
 } from '@dashdot/config';
 import {
+  applyYamlConfig,
+  CONFIG_ENV,
+  completeConfigDocument,
+  createSectionMap,
+  findEntryNode,
+  isEmptyNode,
+  updateConfigFile,
+  writeValuesToDocument,
+} from '@dashdot/config-loader';
+import { c, createLogger } from '@dashdot/log';
+import {
   type Document,
   isMap,
   isSeq,
@@ -18,17 +29,9 @@ import {
   type YAMLMap,
   YAMLSeq,
 } from 'yaml';
-import {
-  completeConfigDocument,
-  createSectionMap,
-  findEntryNode,
-  isEmptyNode,
-  updateConfigFile,
-  writeValuesToDocument,
-} from './file';
 import { CONFIG, CONFIG_META, exitWithConfigError } from './index';
-import { CONFIG_ENV } from './legacy-env';
-import { applyYamlConfig } from './loader';
+
+const log = createLogger('config');
 
 export type DetectedDevice = {
   id: string;
@@ -141,7 +144,9 @@ const syncList = (
   if (added.length === 0) return undefined;
 
   const ids = added.map((d) => d.id).join(', ');
-  console.log(`[config] Adding detected entries to "${listName}": ${ids}`);
+  log.info(
+    `Adding detected entries to ${c.value(listName)}: ${added.map((d) => c.value(d.id)).join(', ')}`,
+  );
   return {
     change: `detected entries of "${listName}" (${ids})`,
     apply: (doc) => addDevicesToDocument(doc, listName, added),
@@ -230,7 +235,7 @@ export const syncDevices = (
   saveUpdates(updates, warnings);
 
   warnUndetectedDevices(kind, lists[`${kind}.devices`] ?? [], warnings);
-  for (const warning of warnings) console.warn(`[config] ${warning}`);
+  for (const warning of warnings) log.warn(warning);
 };
 
 /**

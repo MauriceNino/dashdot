@@ -1,9 +1,9 @@
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { OsInfo } from '@dashdot/common';
+import { RUNTIME, readHostFile } from '@dashdot/host';
+import { createLogger } from '@dashdot/log';
 import * as si from 'systeminformation';
-import { RUNTIME } from '../config';
-import { readHostFile } from '../host-commands';
 
 const execp = promisify(exec);
 
@@ -61,7 +61,10 @@ export default {
       try {
         Object.assign(osInfo, await getHostOsInfo());
       } catch (err) {
-        console.warn('Cannot read the OS info of the host:', err);
+        createLogger('server').warn(
+          'Could not read the OS info of the host:',
+          err,
+        );
       }
     }
 

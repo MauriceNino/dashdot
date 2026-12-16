@@ -8,18 +8,19 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { getDefaultConfig } from '@dashdot/config';
+import {
+  applyYamlConfig,
+  completeConfigDocument,
+  createConfigDocument,
+  loadConfig,
+  stringifyConfigDocument,
+} from '@dashdot/config-loader';
 import { expect } from 'chai';
 import { parse, parseDocument } from 'yaml';
 import {
   addDevicesToDocument,
   mergeDetectedDevices,
 } from '../src/config/devices';
-import {
-  completeConfigDocument,
-  createConfigDocument,
-  stringifyConfigDocument,
-} from '../src/config/file';
-import { applyYamlConfig, loadConfig } from '../src/config/loader';
 
 describe('Config', () => {
   let dir: string;
