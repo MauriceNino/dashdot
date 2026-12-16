@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # BASE #
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 
 WORKDIR /app
 ARG TARGETPLATFORM
@@ -19,6 +19,11 @@ RUN \
     util-linux \
     lm-sensors \
     speedtest-cli &&\
+  /bin/echo ">> installing yarn" &&\
+  # The node images no longer ship yarn since Node 26. Yarn 1 only hands over to
+  # the yarn release in .yarn/releases (yarnPath in .yarnrc.yml)
+  npm install --global yarn@1.22.22 &&\
+  npm cache clean --force &&\
   if [ "$TARGETPLATFORM" = "linux/amd64" ] || [ "$(uname -m)" = "x86_64" ]; \
     then \
       /bin/echo ">> installing dependencies (amd64)" &&\
@@ -53,11 +58,10 @@ RUN \
     build-base
 
 # Only the files yarn needs first, so the dependencies are only installed again
-# when they change (the docs configs are needed by its postinstall)
+# when they change
 COPY --parents \
   package.json yarn.lock .yarnrc.yml .yarn/releases \
   apps/*/package.json packages/*/package.json \
-  apps/docs/source.config.ts apps/docs/next.config.mjs \
   ./
 
 RUN yarn --immutable

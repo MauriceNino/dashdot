@@ -20,9 +20,12 @@ RUN \
     pciutils \
     lm-sensors \
     speedtest-cli &&\
-  curl -fsSL https://deb.nodesource.com/setup_24.x | bash - &&\
+  curl -fsSL https://deb.nodesource.com/setup_26.x | bash - &&\
   apt-get install -y nodejs &&\
-  corepack enable &&\
+  # Node 26 no longer ships corepack. Yarn 1 only hands over to the yarn
+  # release in .yarn/releases (yarnPath in .yarnrc.yml)
+  npm install --global yarn@1.22.22 &&\
+  npm cache clean --force &&\
   if [ "$TARGETPLATFORM" = "linux/amd64" ] || [ "$(uname -m)" = "x86_64" ]; \
     then \
       /bin/echo ">> installing dependencies (amd64)" &&\

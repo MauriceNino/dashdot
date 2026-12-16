@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { forwardRef } from 'react';
 import { useIsMobile } from '../services/mobile';
 import { cn } from '../utils/cn';

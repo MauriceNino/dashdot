@@ -1,5 +1,5 @@
 import { clamp } from '@dashdot/common';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { type FC, useMemo, useRef, useState } from 'react';
 import {
   Area,
@@ -26,9 +26,7 @@ type DefaultAreaChartProps = {
   color: string;
   children: React.ReactNode;
   data: ChartVal[];
-  renderTooltip?: (
-    point: TooltipContentProps<number, string>,
-  ) => React.ReactNode;
+  renderTooltip?: (value: number) => React.ReactNode;
 };
 
 export const DefaultAreaChart: FC<DefaultAreaChartProps> = ({
@@ -62,8 +60,12 @@ export const DefaultAreaChart: FC<DefaultAreaChartProps> = ({
         isAnimationActive={false}
       />
       {renderTooltip && (
-        <Tooltip<number, string>
-          content={(x) => <ThemedText>{renderTooltip(x)}</ThemedText>}
+        <Tooltip
+          content={({ payload }) => (
+            <ThemedText>
+              {renderTooltip(Number(payload?.[0]?.value ?? 0))}
+            </ThemedText>
+          )}
           wrapperStyle={{ outline: 'none' }}
         />
       )}
@@ -196,7 +198,7 @@ export const DefaultPieChart: FC<DefaultPieChartProps> = ({
             const rect = (
               document.querySelector(`#${id}`) as HTMLElement
             ).getBoundingClientRect();
-            const label = data.name;
+            const label = String(data.name ?? '');
             const value = data.value;
 
             throttledSetLabel({

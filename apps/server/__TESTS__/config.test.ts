@@ -15,7 +15,7 @@ import {
   loadConfig,
   stringifyConfigDocument,
 } from '@dashdot/config-loader';
-import { expect } from 'chai';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse, parseDocument } from 'yaml';
 import {
   addDevicesToDocument,

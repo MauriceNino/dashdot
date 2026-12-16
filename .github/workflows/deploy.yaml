@@ -128,7 +128,7 @@ jobs:
       issues: write # release comments on issues and PRs
       pull-requests: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # release notes need history and tags
           persist-credentials: false
@@ -155,10 +155,10 @@ jobs:
     permissions:
       contents: write # the docs are pushed to the gh-pages branch
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: "24.x"
+          node-version: "26.x"
           cache: "yarn"
       - run: yarn --immutable
       - env:

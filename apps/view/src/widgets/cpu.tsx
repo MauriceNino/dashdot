@@ -1,7 +1,7 @@
 import type { CpuInfo } from '@dashdot/common';
 import { type Config, getEnabledItems } from '@dashdot/config';
 import { faMicrochip } from '@fortawesome/free-solid-svg-icons';
-import type { Variants } from 'framer-motion';
+import type { Variants } from 'motion/react';
 import type { FC } from 'react';
 import { YAxis } from 'recharts';
 import { DefaultAreaChart } from '../components/chart-components';
@@ -172,9 +172,7 @@ export const CpuChart: FC<CpuChartProps> = ({
               height={size.height}
               width={size.width}
               color={theme.colors.cpuPrimary}
-              renderTooltip={(val) =>
-                `${val.payload?.[0]?.value?.toFixed(1)} %`
-              }
+              renderTooltip={(value) => `${value.toFixed(1)} %`}
             >
               <YAxis hide={true} type="number" domain={[-5, 105]} />
             </DefaultAreaChart>
