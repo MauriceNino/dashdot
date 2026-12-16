@@ -1,5 +1,5 @@
 import { type StorageInfo, type StorageLoad, sumUp } from '@dashdot/common';
-import { fromHostMount, toHostPath } from '@dashdot/host';
+import { fromHostMount } from '@dashdot/host';
 import * as si from 'systeminformation';
 import { CONFIG } from '../../config';
 import { getStaticServerInfo } from '../../static-info';
@@ -19,14 +19,16 @@ export const isIgnoredFsType = (type: string) =>
 const normalizeMount = (mount: string) =>
   mount.length > 1 ? mount.replace(/[/\\]+$/, '') : mount;
 
-/** Compares mounts as host paths, case-insensitively on Windows */
+/** Compares mounts literally, case-insensitively on Windows */
 const toMountKey = (hostWin32: boolean, mount: string) => {
-  const key = normalizeMount(toHostPath(mount));
+  const key = normalizeMount(mount);
   return hostWin32 ? key.toLowerCase() : key;
 };
 
 /**
  * Returns the sizes of the given mount points (as configured, e.g. `/`).
+ * They are matched literally against all mounts that are listed by `df`
+ * (and shown in the startup report).
  */
 export const getSizesForMounts = (
   hostWin32: boolean,
@@ -36,10 +38,7 @@ export const getSizesForMounts = (
   const wanted = mounts.map((m) => toMountKey(hostWin32, m));
   const matching = sizes.filter(
     (size) =>
-      size.mount !== '' &&
-      // In Docker, only mounts of the host are relevant
-      (hostWin32 || size.mount.startsWith(fromHostMount('/'))) &&
-      wanted.includes(toMountKey(hostWin32, size.mount)),
+      size.mount !== '' && wanted.includes(toMountKey(hostWin32, size.mount)),
   );
 
   return uniqueFileSystems(matching);

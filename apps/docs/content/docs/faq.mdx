@@ -37,10 +37,13 @@ through the `-v /:/mnt/host:ro` bind mount (see [below](#can-you-use-dash-withou
 logs a warning starting with `Reading storage info through /mnt/host`. In that case, a drive can show no usage if
 its file system is also mounted as a volume into the container (e.g. when your `./config` folder is on that
 drive). To fix it, run the container as root, or keep the folders you mount into the container on a different
-drive.
+drive. Alternatively, add the path of that volume in the container (e.g. `/app/config`) to the
+[`mounts`](./configuration/storage#storagedevicesmounts) of the drive, together with its other mounts, so that it
+is counted.
 
-If the drive still shows no usage, check the [`storage.devices[].mounts`](./configuration/storage#storagedevicesmounts)
-option, and open a GitHub issue with the relevant log outputs if that does not help.
+If the drive still shows no usage, set its [`storage.devices[].mounts`](./configuration/storage#storagedevicesmounts)
+to the mount points that should count towards it. Use the paths exactly as they are listed in the storage report in
+the log on startup. Open a GitHub issue with the relevant log outputs if that does not help.
 
 ## Can you use dash. without a privileged container?
 
@@ -64,7 +67,9 @@ If you don't want to mount the whole root of the host, you can use the following
 - `/mnt:/mnt/host/mnt:ro` and `/media:/mnt/host/media:ro` for reading the usage stats of all drives
   - keep in mind that this covers only the most basic mount paths of linux. if your system uses other mount paths,
     you will need to manually add them to the list of volumes, following the pattern `/xxx:/mnt/host/xxx:ro`. To
-    check where all your mounts are on your system, you can use the command `df` and run it in a shell.
+    check where all your mounts are on your system, run the command `df` in a shell on the host. The storage
+    report in the log on startup then shows which of them dash. can see, with the paths to use in
+    [`mounts`](./configuration/storage#storagedevicesmounts) (e.g. `/mnt/host/mnt/data`).
 
 ## Answer not found?
 

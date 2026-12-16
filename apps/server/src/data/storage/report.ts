@@ -1,5 +1,5 @@
 import { RaidType, type StorageInfo } from '@dashdot/common';
-import { fromHostMount, toHostPath } from '@dashdot/host';
+import { fromHostMount } from '@dashdot/host';
 import { c, createLogger, formatBytes, table } from '@dashdot/log';
 import * as si from 'systeminformation';
 import { CONFIG } from '../../config';
@@ -44,8 +44,9 @@ const describeEntry = (entry: Entry): string => {
   );
 };
 
+// The mount as it can be configured in `mounts`
 const mountRow = (size: Size, note = ''): string[] => [
-  c.value(toHostPath(size.mount)),
+  c.value(size.mount),
   size.type || '-',
   c.dim(size.fs || '-'),
   `${formatBytes(size.used)} / ${formatBytes(size.size)}`,
@@ -59,7 +60,7 @@ const getUncountedReason = (size: Size, counted: Size[]): string => {
   }
   const sameFs = counted.find((s) => s.fs !== '' && s.fs === size.fs);
   if (sameFs) {
-    return `same file system as ${toHostPath(sameFs.mount)}, counted once`;
+    return `same file system as ${sameFs.mount}, counted once`;
   }
   return 'not part of any shown drive';
 };
@@ -125,14 +126,16 @@ export const logStorageReport = async (layout: StorageInfo) => {
     );
   }
 
-  // In Docker, only mounts of the host (in /mnt/host) are relevant, the
-  // others belong to the container itself
+  // In Docker, the mounts of the host (in /mnt/host, or all of them if df
+  // runs on the host) and of the container itself are listed separately
   const isHostMount = (size: Size) =>
     PLATFORM_IS_WINDOWS || size.mount.startsWith(fromHostMount('/'));
   const others = sizes.filter(
     (size) => size.mount !== '' && !counted.has(size) && isHostMount(size),
   );
-  const containerMounts = sizes.filter((size) => !isHostMount(size));
+  const containerMounts = sizes.filter(
+    (size) => !counted.has(size) && !isHostMount(size),
+  );
   const countedList = [...counted];
 
   if (others.length > 0) {
@@ -150,9 +153,7 @@ export const logStorageReport = async (layout: StorageInfo) => {
     log.info('No other mounts found on the host.');
   }
   if (containerMounts.length > 0) {
-    log.info(
-      'Mounts of the container itself (not used, only mounts of the host count):',
-    );
+    log.info('Mounts of the container itself (not counted towards any drive):');
     log.details(
       table(
         containerMounts

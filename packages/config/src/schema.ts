@@ -228,7 +228,9 @@ export type RaidTypeName = (typeof RAID_TYPES)[number];
 
 const MOUNTS_DESCRIPTION =
   'The mount points whose usage counts towards the used space (e.g. `/` or ' +
-  '`/mnt/data`, as the paths on the host, also in Docker). If unset (null), ' +
+  '`/mnt/data`), exactly as listed in the storage report in the log on ' +
+  'startup. In Docker, this can also be a mount of the container (e.g. a ' +
+  'volume). If unset (null), ' +
   'the mounts are detected automatically on every update, so newly mounted ' +
   'partitions are counted too. If set, only the listed mounts are counted ' +
   '(an empty list shows no usage).';
