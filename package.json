@@ -35,7 +35,7 @@
     "turbo": "^2.7.2",
     "typescript": "5.9.3"
   },
-  "packageManager": "yarn@4.12.0",
+  "packageManager": "yarn@4.19.0",
   "workspaces": [
     "apps/*",
     "packages/*"
