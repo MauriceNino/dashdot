@@ -228,7 +228,7 @@ export type RaidTypeName = (typeof RAID_TYPES)[number];
 
 const MOUNTS_DESCRIPTION =
   'The mount points whose usage counts towards the used space (e.g. `/` or ' +
-  '`/mnt/data`, without the `/mnt/host` prefix in Docker). If unset (null), ' +
+  '`/mnt/data`, as the paths on the host, also in Docker). If unset (null), ' +
   'the mounts are detected automatically on every update, so newly mounted ' +
   'partitions are counted too. If set, only the listed mounts are counted ' +
   '(an empty list shows no usage).';
@@ -484,7 +484,7 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
         false,
       ),
       from_path: optString(
-        'A local file path from where dash. reads its speed test results, instead of running speed tests. In Docker, prepend the path with `/mnt/host`.',
+        'A local file path from where dash. reads its speed test results, instead of running speed tests. In Docker, mount the file into the container (e.g. `-v /path/to/result.json:/app/speedtest_result:ro`) and use the path inside the container.',
       ),
       interval: number(
         'At which interval the network speed test is rerun (in minutes).',
