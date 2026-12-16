@@ -76,9 +76,9 @@ and are available for both AMD64 and ARM devices.
 ```bash
 docker container run -it \
   -p 80:3001 \
-  -v /:/mnt/host:ro \
   -v ./config:/app/config \
   --privileged \
+  --pid host \
   mauricenino/dashdot
 ```
 

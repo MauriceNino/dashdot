@@ -1,14 +1,15 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { readFile, readlink } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { arch, machine, platform, release, type, version } from 'node:os';
 import { promisify } from 'node:util';
 import {
   HOST_NAMESPACES,
+  HOST_PROC,
   HOST_ROOT,
-  HOST_ROOT_VOLUME,
   RUNTIME,
   setupHostCommands,
+  usesHostNetwork,
 } from '@dashdot/host';
 import { banner, c, print, section, silentLogger } from '@dashdot/log';
 import * as si from 'systeminformation';
@@ -104,16 +105,6 @@ const canEnterHostNamespace = async (
   return output !== undefined;
 };
 
-/** Whether the container uses the network of the host */
-const usesHostNetwork = async (): Promise<boolean | undefined> => {
-  return Promise.all([
-    readlink('/proc/self/ns/net'),
-    readlink(HOST_NAMESPACES.net),
-  ])
-    .then(([own, host]) => own === host)
-    .catch(() => undefined);
-};
-
 /**
  * Whether the container is privileged, i.e. its processes may have all
  * capabilities (the bounding set, which root processes get in full)
@@ -143,19 +134,19 @@ const getContainerChecks = async (): Promise<[string, string][]> => {
       usesHostNetwork(),
     ]);
 
-  const hostRoot = existsSync(`${HOST_ROOT}/proc/1`)
-    ? check('ok', `mounted at ${HOST_ROOT}`)
-    : existsSync(HOST_ROOT)
-      ? check(
-          'warn',
-          `${HOST_ROOT} exists, but does not contain the host's /proc`,
-          `Mount the root of the host with the ${HOST_ROOT_VOLUME} volume.`,
-        )
-      : check(
-          'error',
-          'not mounted',
-          `Add the ${HOST_ROOT_VOLUME} volume, so dash. can read the host.`,
-        );
+  const hostProcesses =
+    HOST_PROC === '/proc'
+      ? check('ok', 'visible (pid: host)')
+      : existsSync(`${HOST_PROC}/1`)
+        ? check('ok', `visible through ${HOST_ROOT}`)
+        : uid !== 0
+          ? // Whether pid: host is set can only be checked as root
+            check('warn', 'unknown (only checked as root)')
+          : check(
+              'error',
+              'not visible',
+              'Run the container with pid: host, so dash. can read the host.',
+            );
 
   const user =
     uid === 0
@@ -195,7 +186,7 @@ const getContainerChecks = async (): Promise<[string, string][]> => {
           );
 
   return [
-    ['Host root', hostRoot],
+    ['Host processes', hostProcesses],
     ['User', user],
     ['Privileged', privilegedCheck],
     ['Host mounts', mounts],

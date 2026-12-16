@@ -10,9 +10,9 @@ tags:
 ```bash
 docker container run -it \
   -p 80:3001 \
-  -v /:/mnt/host:ro \
   -v ./config:/app/config \
   --privileged \
+  --pid host \
   mauricenino/dashdot
 ```
 
@@ -41,9 +41,9 @@ GPU support is available with another image tag and a slightly different command
 ```bash
 docker container run -it \
   -p 80:3001 \
-  -v /:/mnt/host:ro \
   -v ./config:/app/config \
   --privileged \
+  --pid host \
   --gpus all \
   --env DASHDOT_CONFIG="{general: {widgets: {gpu: true}}}" \
   mauricenino/dashdot:nvidia

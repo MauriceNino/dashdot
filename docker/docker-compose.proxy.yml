@@ -10,6 +10,7 @@ services:
     tty: true
     restart: unless-stopped
     privileged: true
+    pid: host
     environment:
       DASHDOT_CONFIG: |
         general:
@@ -24,7 +25,6 @@ services:
       - 3001
     volumes:
       - ../speedtest_result:/app/speedtest_result
-      - /:/mnt/host:ro
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.dashdot.rule=Host(`dash-dev.com`)" # for this to work, you will have to add an entry to /etc/hosts

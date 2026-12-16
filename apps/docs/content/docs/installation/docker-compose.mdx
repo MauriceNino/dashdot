@@ -9,17 +9,15 @@ tags:
 ---
 
 ```yaml
-version: '3.5'
-
 services:
   dash:
     image: mauricenino/dashdot:latest
     restart: unless-stopped
     privileged: true
+    pid: host
     ports:
       - '80:3001'
     volumes:
-      - /:/mnt/host:ro
       - ./config:/app/config
 ```
 
@@ -51,13 +49,12 @@ See [Configuration](../configuration) for all ways to configure dash.
 GPU support is available with another image tag and a slightly different config.
 
 ```yaml
-version: '3.5'
-
 services:
   dash:
     image: mauricenino/dashdot:nvidia
     restart: unless-stopped
     privileged: true
+    pid: host
     deploy:
       resources:
         reservations:
@@ -67,7 +64,6 @@ services:
     ports:
       - '80:3001'
     volumes:
-      - /:/mnt/host:ro
       - ./config:/app/config
     environment:
       DASHDOT_CONFIG: |

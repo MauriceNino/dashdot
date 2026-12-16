@@ -1,24 +1,52 @@
 import { exec } from 'node:child_process';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { existsSync, readlinkSync } from 'node:fs';
+import { mkdtemp, readFile, readlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { c, createLogger, type Logger } from '@dashdot/log';
-import {
-  fromHost,
-  HOST_ROOT,
-  HOST_ROOT_VOLUME,
-  resolveHostPath,
-} from './paths';
+import { fromHost, HOST_ROOT, resolveHostPath } from './paths';
 import { RUNTIME } from './runtime';
 
 const execP = promisify(exec);
 
-// The namespaces of the host's init process, reachable through the host's
-// /proc in /mnt/host, so the container does not need `pid: host`
+/**
+ * Whether the container shares the PID namespace of the host (`pid: host`),
+ * so that its own PID 1 is the host's init process. Otherwise, PID 1 is the
+ * entrypoint of the container, which is in the container's mount namespace.
+ */
+const sharesHostPids = (): boolean => {
+  try {
+    return readlinkSync('/proc/1/ns/mnt') !== readlinkSync('/proc/self/ns/mnt');
+  } catch {
+    // The namespaces of the host's init can only be read as root
+    return false;
+  }
+};
+
+/**
+ * The `/proc` of the host: the container's own with `pid: host`, otherwise
+ * the one in `/mnt/host` (from the `/:/mnt/host:ro` volume)
+ */
+export const HOST_PROC =
+  !RUNTIME.running_in_docker || sharesHostPids()
+    ? '/proc'
+    : `${HOST_ROOT}/proc`;
+
+// The namespaces of the host's init process
 export const HOST_NAMESPACES = {
-  mount: `${HOST_ROOT}/proc/1/ns/mnt`,
-  net: `${HOST_ROOT}/proc/1/ns/net`,
+  mount: `${HOST_PROC}/1/ns/mnt`,
+  net: `${HOST_PROC}/1/ns/net`,
+};
+
+/** Whether the container uses the network of the host (`network_mode: host`) */
+export const usesHostNetwork = async (): Promise<boolean | undefined> => {
+  return Promise.all([
+    readlink('/proc/self/ns/net'),
+    readlink(HOST_NAMESPACES.net),
+  ])
+    .then(([own, host]) => own === host)
+    .catch(() => undefined);
 };
 
 /**
@@ -81,6 +109,14 @@ const findHostCommands = async (
 };
 
 const warnStorageFallback = (log: Logger, reason: string, fix = '') => {
+  if (!existsSync(HOST_ROOT)) {
+    log.warn(
+      `The drives of the host cannot be read, because ${reason}, and ` +
+        `${c.value(HOST_ROOT)} is not mounted either.${fix ? `\n${fix}` : ''}`,
+    );
+    return;
+  }
+
   log.warn(
     `Reading storage info through ${c.value(HOST_ROOT)}, because ${reason}.\n` +
       'Drives whose file system is also mounted as a volume into the container ' +
@@ -89,10 +125,10 @@ const warnStorageFallback = (log: Logger, reason: string, fix = '') => {
 };
 
 /**
- * In Docker, the container only sees the host's mounts through `/mnt/host`,
- * and other volumes from the same file system can hide them in `df`. So the
- * commands systeminformation uses for storage are replaced with wrappers that
- * run the host's own commands in the host's mount namespace.
+ * In Docker, the container does not see the host's mounts (or only through
+ * `/mnt/host`, where other volumes from the same file system can hide them in
+ * `df`). So the commands systeminformation uses for storage are replaced with
+ * wrappers that run the host's own commands in the host's mount namespace.
  *
  * This needs a privileged container that runs as root. Otherwise, the
  * commands of the container are used as before, and a warning explains the
@@ -115,9 +151,10 @@ export const setupHostCommands = async (
       log,
       process.getuid?.() !== 0
         ? 'the container runs as a non-root user'
-        : `the host's mount namespace cannot be entered (${error})`,
-      'For full support, run the container as root and privileged, with the ' +
-        `${c.value(HOST_ROOT_VOLUME)} volume.`,
+        : !existsSync(HOST_NAMESPACES.mount)
+          ? `the host's processes are not visible (${c.value('pid: host')} is not set)`
+          : `the host's mount namespace cannot be entered (${error})`,
+      `For full support, run the container as root, with ${c.value('privileged: true')} and ${c.value('pid: host')}.`,
     );
     return;
   }

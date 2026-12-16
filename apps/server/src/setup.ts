@@ -1,7 +1,7 @@
 import { exec as exaca } from 'node:child_process';
 import * as fs from 'node:fs';
 import { promisify } from 'node:util';
-import { HOST_ROOT, onHost, RUNTIME } from '@dashdot/host';
+import { HOST_ROOT, onHost, RUNTIME, usesHostNetwork } from '@dashdot/host';
 import { c, createLogger } from '@dashdot/log';
 import * as si from 'systeminformation';
 import { CONFIG } from './config';
@@ -10,9 +10,19 @@ import { PLATFORM_IS_WINDOWS } from './utils';
 const exec = promisify(exaca);
 const log = createLogger('network');
 
-const NET_PATH = RUNTIME.running_in_docker
-  ? `${HOST_ROOT}/sys/class/net/`
-  : '/sys/class/net/';
+/**
+ * The folder with the network interfaces of the host. In Docker, the
+ * container's own `/sys` only shows them with `network_mode: host`, otherwise
+ * they are read through `/mnt/host` if it is mounted (or the host's sysfs is
+ * mounted below, in `setupIfacePath`).
+ */
+const getNetPath = async (): Promise<string | undefined> => {
+  if (!RUNTIME.running_in_docker) return '/sys/class/net/';
+  if (fs.existsSync(`${HOST_ROOT}/sys/class/net/`)) {
+    return `${HOST_ROOT}/sys/class/net/`;
+  }
+  return (await usesHostNetwork()) ? '/sys/class/net/' : undefined;
+};
 const NET_PATH_INTERNAL = '/internal_mnt/host_sys/class/net/';
 
 export let NET_INTERFACE_PATH: string;
@@ -53,8 +63,9 @@ const getDefaultIface = async (): Promise<string | undefined> => {
 };
 
 const setupIfacePath = async (defaultIface: string) => {
-  if (fs.existsSync(`${NET_PATH}${defaultIface}`)) {
-    NET_INTERFACE_PATH = `${NET_PATH}${defaultIface}`;
+  const netPath = await getNetPath();
+  if (netPath && fs.existsSync(`${netPath}${defaultIface}`)) {
+    NET_INTERFACE_PATH = `${netPath}${defaultIface}`;
     log.success(`Using network interface ${c.value(defaultIface)}`);
   } else if (RUNTIME.running_in_docker) {
     const mountpoint = `${NET_PATH_INTERNAL}${defaultIface}`;
