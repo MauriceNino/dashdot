@@ -1,0 +1,971 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://getdashdot.com/config.schema.json",
+  "title": "dash. configuration",
+  "type": "object",
+  "description": "The configuration of dash.",
+  "additionalProperties": false,
+  "properties": {
+    "server": {
+      "type": "object",
+      "description": "General settings of the dash. server.",
+      "additionalProperties": false,
+      "properties": {
+        "port": {
+          "description": "The port where the backend is running (the backend serves the frontend, so it is the same port for both).",
+          "default": 3001,
+          "type": "number"
+        },
+        "routing_path": {
+          "description": "The path where dash. is being served. This is useful if you want to run dash. behind a reverse proxy on a sub-path (e.g. `https://example.com/dashdot` would need a value of `/dashdot`).",
+          "default": "/",
+          "type": "string"
+        },
+        "enable_integrations": {
+          "description": "Enables support for integrations: allows cross-origin requests (CORS) and enables the open API endpoints.",
+          "default": true,
+          "type": "boolean"
+        },
+        "enable_background_stats_collection": {
+          "description": "Collects metrics in the background. If disabled, metrics are only collected while a client is connected.",
+          "default": true,
+          "type": "boolean"
+        }
+      }
+    },
+    "general": {
+      "type": "object",
+      "description": "General settings of the dashboard.",
+      "additionalProperties": false,
+      "properties": {
+        "widgets": {
+          "description": "Selects which widgets to show on the dashboard. Items are shown in the order they are listed in, set an item to `false` to hide it.",
+          "default": {
+            "os": true,
+            "cpu": true,
+            "storage": true,
+            "ram": true,
+            "network": true,
+            "gpu": false
+          },
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "os": {
+              "type": "boolean"
+            },
+            "cpu": {
+              "type": "boolean"
+            },
+            "storage": {
+              "type": "boolean"
+            },
+            "ram": {
+              "type": "boolean"
+            },
+            "network": {
+              "type": "boolean"
+            },
+            "gpu": {
+              "type": "boolean"
+            }
+          }
+        },
+        "page_title": {
+          "description": "A custom string to show in the browser page title.",
+          "default": "dash.",
+          "type": "string"
+        },
+        "show_dash_version": {
+          "description": "Where to show the version number of your dash. instance: on the bottom right of the page, on hover of the GitHub icon, or not at all.",
+          "default": "icon_hover",
+          "type": "string",
+          "enum": [
+            "icon_hover",
+            "bottom_right",
+            "none"
+          ]
+        },
+        "color_scheme": {
+          "description": "The color scheme of the dashboard. `auto` follows the system setting and lets visitors switch between light and dark mode. `light` and `dark` force that color scheme and hide the switch.",
+          "default": "auto",
+          "type": "string",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ]
+        },
+        "use_imperial": {
+          "description": "Shows any units in the imperial system, instead of the default metric.",
+          "default": false,
+          "type": "boolean"
+        },
+        "always_show_percentages": {
+          "description": "Always show the current percentage of each graph in the top-left corner. Without enabling this, they will only be shown on lower resolution devices (mobile phones).",
+          "default": false,
+          "type": "boolean"
+        }
+      }
+    },
+    "os": {
+      "type": "object",
+      "description": "Settings of the server (OS) widget.",
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "object",
+          "description": "Settings of the host shown in the server widget.",
+          "additionalProperties": false,
+          "properties": {
+            "show": {
+              "description": "Show the host part in the server widget (e.g. `dash.` -> `dash.mauz.dev`).",
+              "default": false,
+              "type": "boolean"
+            },
+            "custom": {
+              "description": "A custom host to show in the server widget (needs `os.host.show` enabled to work).",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "labels": {
+          "description": "Selects which data is shown in the server widget. Items are shown in the order they are listed in, set an item to `false` to hide it.",
+          "default": {
+            "os": true,
+            "arch": true,
+            "up_since": true,
+            "dash_version": false
+          },
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "os": {
+              "type": "boolean"
+            },
+            "arch": {
+              "type": "boolean"
+            },
+            "up_since": {
+              "type": "boolean"
+            },
+            "dash_version": {
+              "type": "boolean"
+            }
+          }
+        },
+        "override": {
+          "type": "object",
+          "description": "Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
+          "additionalProperties": false,
+          "properties": {
+            "os": {
+              "description": "The name of the operating system.",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "arch": {
+              "description": "The architecture of the system.",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "widget": {
+          "type": "object",
+          "description": "Settings of the OS widget itself.",
+          "additionalProperties": false,
+          "properties": {
+            "grow": {
+              "description": "The relative size of the OS widget.",
+              "default": 2.5,
+              "type": "number"
+            },
+            "min_width": {
+              "description": "The minimum width of the OS widget (in px).",
+              "default": 300,
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "cpu": {
+      "type": "object",
+      "description": "Settings of the CPU widget.",
+      "additionalProperties": false,
+      "properties": {
+        "temps": {
+          "type": "object",
+          "description": "Settings of the CPU temperature.",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Show the CPU temperature in the graph. This will probably not work on a VPS, but might work just fine on home servers.",
+              "default": false,
+              "type": "boolean"
+            },
+            "mode": {
+              "description": "Whether to show the average or the max CPU temperature (across all cores).",
+              "default": "avg",
+              "type": "string",
+              "enum": [
+                "avg",
+                "max"
+              ]
+            }
+          }
+        },
+        "cores_toggle_mode": {
+          "description": "Switches the processor core view. The `toggle` option allows you to switch the view from the dashboard, the other options hide the toggle from the dashboard.",
+          "default": "toggle",
+          "type": "string",
+          "enum": [
+            "toggle",
+            "multi-core",
+            "average"
+          ]
+        },
+        "labels": {
+          "description": "Selects which data is shown in the CPU widget. Items are shown in the order they are listed in, set an item to `false` to hide it.",
+          "default": {
+            "brand": true,
+            "model": true,
+            "cores": true,
+            "threads": true,
+            "frequency": true
+          },
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "brand": {
+              "type": "boolean"
+            },
+            "model": {
+              "type": "boolean"
+            },
+            "cores": {
+              "type": "boolean"
+            },
+            "threads": {
+              "type": "boolean"
+            },
+            "frequency": {
+              "type": "boolean"
+            }
+          }
+        },
+        "override": {
+          "type": "object",
+          "description": "Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
+          "additionalProperties": false,
+          "properties": {
+            "brand": {
+              "description": "The brand of the CPU.",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "model": {
+              "description": "The model of the CPU.",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "cores": {
+              "description": "The number of CPU cores.",
+              "default": null,
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "threads": {
+              "description": "The number of CPU threads.",
+              "default": null,
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "frequency": {
+              "description": "The frequency of the CPU in GHz (e.g. `2.8`).",
+              "default": null,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "widget": {
+          "type": "object",
+          "description": "Settings of the CPU widget itself.",
+          "additionalProperties": false,
+          "properties": {
+            "grow": {
+              "description": "The relative size of the CPU widget.",
+              "default": 4,
+              "type": "number"
+            },
+            "min_width": {
+              "description": "The minimum width of the CPU widget (in px).",
+              "default": 500,
+              "type": "number"
+            },
+            "shown_datapoints": {
+              "description": "The amount of datapoints in the CPU graph.",
+              "default": 20,
+              "type": "number"
+            },
+            "poll_interval": {
+              "description": "Read the CPU load every x milliseconds.",
+              "default": 1000,
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "description": "Settings of the storage widget.",
+      "additionalProperties": false,
+      "properties": {
+        "auto_add_new_devices": {
+          "type": "object",
+          "description": "Settings for adding detected drives to `devices`. The filters are applied whenever detected drives are added (when `devices` is filled, and when new drives are added automatically). Changing them does not affect the drives that are already listed.",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Automatically add newly detected drives to `devices` on startup. If disabled, `devices` is only filled if it is empty (on the first start, or after you removed all entries). If enabled, removed entries are added again on the next start, so use `enabled: false` to hide a drive instead.",
+              "default": false,
+              "type": "boolean"
+            },
+            "ignored_devices": {
+              "description": "Device names of drives (e.g. `sda`) that are added with `enabled: false`.",
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "ignored_fs_types": {
+              "description": "File system types (e.g. network shares) that are ignored when detecting the mounts of a drive. Drives with such a file system are added with `enabled: false`.",
+              "default": [
+                "cifs",
+                "9p",
+                "fuse.rclone",
+                "fuse.mergerfs",
+                "nfs4",
+                "iso9660",
+                "fuse.shfs",
+                "autofs"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "devices": {
+          "type": "array",
+          "description": "The drives shown in the widget, in the order they are shown. This list is filled with all detected drives if it is empty, using the filters of `auto_add_new_devices`. Set `enabled: false` to hide a drive (removing its entry only works while `auto_add_new_devices.enabled` is disabled, as it is added again otherwise), and use `override` to manually set its data (null values are gathered automatically). Each drive can be part of a RAID (see `storage.raids`) and can have a list of mounts that count towards its usage.",
+          "default": [],
+          "items": {
+            "type": "object",
+            "description": "A single drive.",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "description": "The device name of the drive (e.g. `sda`), as detected by dash.",
+                "type": "string"
+              },
+              "enabled": {
+                "description": "Whether to show this drive.",
+                "default": true,
+                "type": "boolean"
+              },
+              "virtual": {
+                "description": "Whether this is a virtual drive (e.g. a `fuse.mergerfs` pool), that is not detected by dash. Its size and usage are calculated from its `mounts`, which need to be set. Virtual drives are only shown in the storage split view, not in the pie chart or the drive list. Add them manually with an `id` of your choice.",
+                "default": false,
+                "type": "boolean"
+              },
+              "raid": {
+                "description": "The id of the RAID (in `storage.raids`) this drive is part of. Drives with the same RAID are shown as one entry.",
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mounts": {
+                "description": "The mount points whose usage counts towards the used space (e.g. `/` or `/mnt/data`, without the `/mnt/host` prefix in Docker). If unset (null), the mounts are detected automatically on every update, so newly mounted partitions are counted too. If set, only the listed mounts are counted (an empty list shows no usage). For drives in a RAID, the mounts of the RAID and of all its drives are counted (they are detected automatically if none of them are set).",
+                "default": null,
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "override": {
+                "type": "object",
+                "description": "Overrides to manually set the data of this drive. Unset values (null) are gathered automatically.",
+                "additionalProperties": false,
+                "properties": {
+                  "brand": {
+                    "description": "The brand of the drive (for virtual drives: the shown name).",
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "type": {
+                    "description": "The type of the drive (e.g. `SSD`).",
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "size": {
+                    "description": "The size of the drive in bytes (e.g. `34359738368` for 32 GiB). For drives in a RAID, this is used to calculate the size of the RAID.",
+                    "default": null,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "raids": {
+          "type": "array",
+          "description": "The RAIDs that drives can be part of (see `storage.devices[].raid`). Filled with the detected RAIDs together with `storage.devices`. You can also add RAIDs that dash. does not detect, with an `id` of your choice.",
+          "default": [],
+          "items": {
+            "type": "object",
+            "description": "A single RAID.",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "description": "The id of the RAID (e.g. its device name `md0`), referenced by `storage.devices[].raid`.",
+                "type": "string"
+              },
+              "label": {
+                "description": "The label shown for the RAID. Defaults to the id if unset.",
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "description": "The RAID level, used to calculate the size of the RAID from the sizes of its drives (e.g. raid1 mirrors the data, so its size is the size of the smallest drive). If it matches the detected level and drives, the detected size is used. With `other`, the sizes of all drives are added up.",
+                "default": "other",
+                "type": "string",
+                "enum": [
+                  "raid0",
+                  "raid1",
+                  "raid5",
+                  "raid6",
+                  "raid10",
+                  "other"
+                ]
+              },
+              "mounts": {
+                "description": "The mount points whose usage counts towards the used space (e.g. `/` or `/mnt/data`, without the `/mnt/host` prefix in Docker). If unset (null), the mounts are detected automatically on every update, so newly mounted partitions are counted too. If set, only the listed mounts are counted (an empty list shows no usage).",
+                "default": null,
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "size": {
+                "description": "The size of the RAID in bytes. Overrides the calculated size if set.",
+                "default": null,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "labels": {
+          "description": "Selects which data is shown in the storage widget. Items are shown in the order they are listed in, set an item to `false` to hide it.",
+          "default": {
+            "brand": true,
+            "type": true,
+            "size": true,
+            "raid": true
+          },
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "brand": {
+              "type": "boolean"
+            },
+            "type": {
+              "type": "boolean"
+            },
+            "size": {
+              "type": "boolean"
+            },
+            "raid": {
+              "type": "boolean"
+            }
+          }
+        },
+        "widget": {
+          "type": "object",
+          "description": "Settings of the storage widget itself.",
+          "additionalProperties": false,
+          "properties": {
+            "grow": {
+              "description": "The relative size of the storage widget.",
+              "default": 3.5,
+              "type": "number"
+            },
+            "min_width": {
+              "description": "The minimum width of the storage widget (in px).",
+              "default": 500,
+              "type": "number"
+            },
+            "items_per_page": {
+              "description": "The number of drives per page in the storage widget, when multiple drives are present.",
+              "default": 3,
+              "type": "number"
+            },
+            "poll_interval": {
+              "description": "Read the storage load every x milliseconds.",
+              "default": 60000,
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "ram": {
+      "type": "object",
+      "description": "Settings of the memory (RAM) widget.",
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "description": "Selects which data is shown in the memory widget. Items are shown in the order they are listed in, set an item to `false` to hide it.",
+          "default": {
+            "brand": true,
+            "type": true,
+            "size": true,
+            "frequency": true
+          },
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "brand": {
+              "type": "boolean"
+            },
+            "type": {
+              "type": "boolean"
+            },
+            "size": {
+              "type": "boolean"
+            },
+            "frequency": {
+              "type": "boolean"
+            }
+          }
+        },
+        "override": {
+          "type": "object",
+          "description": "Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
+          "additionalProperties": false,
+          "properties": {
+            "brand": {
+              "description": "The brand of the memory.",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "size": {
+              "description": "The size of the memory in bytes (e.g. `34359738368` for 32 GiB).",
+              "default": null,
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "description": "The type of the memory.",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "frequency": {
+              "description": "The frequency of the memory.",
+              "default": null,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "widget": {
+          "type": "object",
+          "description": "Settings of the memory widget itself.",
+          "additionalProperties": false,
+          "properties": {
+            "grow": {
+              "description": "The relative size of the memory widget.",
+              "default": 4,
+              "type": "number"
+            },
+            "min_width": {
+              "description": "The minimum width of the memory widget (in px).",
+              "default": 500,
+              "type": "number"
+            },
+            "shown_datapoints": {
+              "description": "The amount of datapoints in the memory graph.",
+              "default": 20,
+              "type": "number"
+            },
+            "poll_interval": {
+              "description": "Read the memory load every x milliseconds.",
+              "default": 1000,
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "description": "Settings of the network widget.",
+      "additionalProperties": false,
+      "properties": {
+        "use_interface": {
+          "description": "The name of the network interface to use, if dash. detects the wrong default interface.",
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "speed_as_bytes": {
+          "description": "Show the upload and download speed in bytes (e.g. Megabytes per second) instead of bits (e.g. Megabit per second).",
+          "default": false,
+          "type": "boolean"
+        },
+        "speed_test": {
+          "type": "object",
+          "description": "Settings of the network speed test.",
+          "additionalProperties": false,
+          "properties": {
+            "accept_ookla_eula": {
+              "description": "Use the newer and more accurate `speedtest` tool from Ookla, instead of the old `speedtest-cli`. By enabling this, you accept the EULA (https://www.speedtest.net/about/eula), terms (https://www.speedtest.net/about/terms) and privacy policy (https://www.speedtest.net/about/privacy) of Ookla.",
+              "default": false,
+              "type": "boolean"
+            },
+            "from_path": {
+              "description": "A local file path from where dash. reads its speed test results, instead of running speed tests. In Docker, prepend the path with `/mnt/host`.",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "interval": {
+              "description": "At which interval the network speed test is rerun (in minutes).",
+              "default": 240,
+              "type": "number"
+            },
+            "interval_cron": {
+              "description": "At which interval the network speed test is rerun, as a cron string (e.g. `0 0 * * *` for every day at midnight). Overrides `network.speed_test.interval` if set.",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "labels": {
+          "description": "Selects which data is shown in the network widget. Items are shown in the order they are listed in, set an item to `false` to hide it.",
+          "default": {
+            "type": true,
+            "speed_up": true,
+            "speed_down": true,
+            "interface_speed": true,
+            "public_ip": false
+          },
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "boolean"
+            },
+            "speed_up": {
+              "type": "boolean"
+            },
+            "speed_down": {
+              "type": "boolean"
+            },
+            "interface_speed": {
+              "type": "boolean"
+            },
+            "public_ip": {
+              "type": "boolean"
+            }
+          }
+        },
+        "override": {
+          "type": "object",
+          "description": "Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "description": "The type of the network connection.",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "speed_up": {
+              "description": "The upload speed in bit (e.g. `100000000` for 100 Mb/s).",
+              "default": null,
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "speed_down": {
+              "description": "The download speed in bit (e.g. `100000000` for 100 Mb/s).",
+              "default": null,
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "interface_speed": {
+              "description": "The interface speed in Megabit (e.g. `10000` for 10 Gb/s).",
+              "default": null,
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "public_ip": {
+              "description": "The public IP address.",
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "widget": {
+          "type": "object",
+          "description": "Settings of the network widget itself.",
+          "additionalProperties": false,
+          "properties": {
+            "grow": {
+              "description": "The relative size of the network widget.",
+              "default": 6,
+              "type": "number"
+            },
+            "min_width": {
+              "description": "The minimum width of the network widget (in px).",
+              "default": 500,
+              "type": "number"
+            },
+            "shown_datapoints": {
+              "description": "The amount of datapoints in each of the network graphs.",
+              "default": 20,
+              "type": "number"
+            },
+            "poll_interval": {
+              "description": "Read the network load every x milliseconds.",
+              "default": 1000,
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "gpu": {
+      "type": "object",
+      "description": "Settings of the GPU widget. To show it, enable `gpu` in `general.widgets` (and use the `nvidia` image tag for NVIDIA GPUs in Docker).",
+      "additionalProperties": false,
+      "properties": {
+        "auto_add_new_devices": {
+          "type": "object",
+          "description": "Settings for adding detected GPUs to `devices`. The filters are applied whenever detected GPUs are added (when `devices` is filled, and when new GPUs are added automatically). Changing them does not affect the GPUs that are already listed.",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Automatically add newly detected GPUs to `devices` on startup. If disabled, `devices` is only filled if it is empty (on the first start, or after you removed all entries). If enabled, removed entries are added again on the next start, so use `enabled: false` to hide a GPU instead.",
+              "default": false,
+              "type": "boolean"
+            },
+            "brand_filter": {
+              "description": "If set, only GPUs of these brands (e.g. `NVIDIA`) are added with `enabled: true`, all others with `enabled: false`.",
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "model_filter": {
+              "description": "If set, only GPUs of these models are added with `enabled: true`, all others with `enabled: false`.",
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "devices": {
+          "type": "array",
+          "description": "The GPUs shown in the widget, in the order they are shown. This list is filled with all detected GPUs if it is empty, using the filters of `auto_add_new_devices`. Set `enabled: false` to hide a GPU (removing its entry only works while `auto_add_new_devices.enabled` is disabled, as it is added again otherwise), and use `override` to manually set its data (null values are gathered automatically).",
+          "default": [],
+          "items": {
+            "type": "object",
+            "description": "A single GPU.",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "description": "The id of the GPU, as detected by dash. (its PCI bus address, or its index if that is not available).",
+                "type": "string"
+              },
+              "enabled": {
+                "description": "Whether to show this GPU.",
+                "default": true,
+                "type": "boolean"
+              },
+              "override": {
+                "type": "object",
+                "description": "Overrides to manually set the data of this GPU. Unset values (null) are gathered automatically.",
+                "additionalProperties": false,
+                "properties": {
+                  "brand": {
+                    "description": "The brand of the GPU.",
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "model": {
+                    "description": "The model of the GPU.",
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "memory": {
+                    "description": "The memory size of the GPU in MiB (e.g. `4096` for 4 GiB).",
+                    "default": null,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "labels": {
+          "description": "Selects which data is shown in the GPU widget. Items are shown in the order they are listed in, set an item to `false` to hide it.",
+          "default": {
+            "brand": true,
+            "model": true,
+            "memory": true
+          },
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "brand": {
+              "type": "boolean"
+            },
+            "model": {
+              "type": "boolean"
+            },
+            "memory": {
+              "type": "boolean"
+            }
+          }
+        },
+        "widget": {
+          "type": "object",
+          "description": "Settings of the GPU widget itself.",
+          "additionalProperties": false,
+          "properties": {
+            "grow": {
+              "description": "The relative size of the GPU widget.",
+              "default": 6,
+              "type": "number"
+            },
+            "min_width": {
+              "description": "The minimum width of the GPU widget (in px).",
+              "default": 700,
+              "type": "number"
+            },
+            "shown_datapoints": {
+              "description": "The amount of datapoints in the GPU graph.",
+              "default": 20,
+              "type": "number"
+            },
+            "poll_interval": {
+              "description": "Read the GPU load every x milliseconds.",
+              "default": 1000,
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  }
+}

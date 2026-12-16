@@ -18,7 +18,10 @@ Mostly needed to read the speed-test result at `network.speedDown` and `network.
 /config [#config]
 
 Gives information about the configurations of the runnning instance.
-Mostly needed to read the enabled widgets at `config.widget_list`.
+Mostly needed to read the enabled widgets at `config.general.widgets` (an ordered map of widget names to
+`true`/`false`).
+
+The config uses the same structure as the [config file](../configuration).
 
 * Example: `https://<YOUR_SERVER_URL>/config`
 

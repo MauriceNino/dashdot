@@ -6,7 +6,7 @@ How can I make the percentage labels in the top left corner stay? [#how-can-i-ma
 
 In earlier versions, the top-left percentage labels were on by default, but due to UX decisions, they are now
 only enabled on mobile devices. If you want to bring back the old behavior, there is the flag
-[`DASHDOT_ALWAYS_SHOW_PERCENTAGES`](./configuration/basic#dashdot_always_show_percentages) for that.
+[`general.always_show_percentages`](./configuration/basic#generalalways_show_percentages) for that.
 
 The network information can not be read correctly - what should I do? [#the-network-information-can-not-be-read-correctly---what-should-i-do]
 
@@ -16,19 +16,40 @@ bind mount. If you have done so, and it still does not work, please do the follo
 > Check your logs for a message like `Using network interface "xxxxx"`.
 
 **Is this the correct network interface?** If not, please find out your default interface, and pass the name
-manually, using the [`DASHDOT_USE_NETWORK_INTERFACE`](./configuration/network#dashdot_use_network_interface) flag.
+manually, using the [`network.use_interface`](./configuration/network#networkuse_interface) option.
 
 If it **is** the correct network interface, please open a GitHub issue with the relevant log outputs and information.
 
 **Is there no message like this?** If so, please check your log for any errors and open a new issue on GitHub with
 that information.
 
+A drive shows no storage usage - what should I do? [#a-drive-shows-no-storage-usage---what-should-i-do]
+
+In Docker, dash. reads the drives with the `df` and `lsblk` commands of the host, by entering the host's mount
+namespace. This needs the container to run as root (the default) and privileged, with the `-v /:/mnt/host:ro`
+bind mount. You can see that it works by a log message like `Running /usr/bin/df, /usr/bin/lsblk on the host
+for storage info`.
+
+If that is not possible, for example because you set a `user` for the container, dash. reads the drives through
+`/mnt/host` instead and logs a warning starting with `Reading storage info through /mnt/host`. In that case, a
+drive can show no usage if its file system is also mounted as a volume into the container (e.g. when your
+`./config` folder is on that drive). To fix it, run the container as root, or keep the folders you mount into
+the container on a different drive.
+
+If the drive still shows no usage, check the [`storage.devices[].mounts`](./configuration/storage#storagedevicesmounts)
+option, and open a GitHub issue with the relevant log outputs if that does not help.
+
 Can you use dash. without mounting the whole host drive? [#can-you-use-dash-without-mounting-the-whole-host-drive]
 
 Yes, you can - the mount is only needed to make it easier for the user, but you can
 manually mount the relevant parts into the container as well.
 
-For this you need to use the following volume mounts:
+If the container runs as root and privileged (the default setup), mounting the host's `/proc` is enough:
+
+* `/proc:/mnt/host/proc:ro` for reading the OS version, the network usage and the usage stats of all drives,
+  by reading them through the namespaces of the host
+
+Otherwise, you need to use the following volume mounts:
 
 * `/etc/os-release:/mnt/host/etc/os-release:ro` for reading the OS version of the host
 * `/proc/1/ns/net:/mnt/host/proc/1/ns/net:ro` for reading the Network usage of the host
