@@ -366,8 +366,8 @@ yargs(hideBin(process.argv))
       const selected = RAW_DATA_PART_NAMES.filter((name) => args[name]);
       const parts = selected.length > 0 ? selected : RAW_DATA_PART_NAMES;
 
-      // The hints go to stderr, so only the part to paste goes to stdout
-      // (e.g. when writing it to a file with `> output.txt`)
+      // The hints go to stderr, so only the part to paste (between the
+      // separators) goes to stdout (e.g. when writing it to a file)
       const hint = (lines: string[]) => console.error(lines.join('\n'));
       const separator = c.dim('─'.repeat(60));
 
@@ -391,8 +391,7 @@ yargs(hideBin(process.argv))
         await setupHostCommands(silentLogger);
       }
 
-      hint([separator]);
-
+      console.log(separator);
       console.log('```js');
       for (const part of parts) {
         const data = await RAW_DATA_PARTS[part].collect();
@@ -401,8 +400,8 @@ yargs(hideBin(process.argv))
         }
       }
       console.log('```');
-
-      hint([separator, '']);
+      console.log(separator);
+      hint(['']);
     },
   )
   .demandCommand(1, 'Please specify a command.')
