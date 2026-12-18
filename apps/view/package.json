@@ -16,9 +16,9 @@
     "@fortawesome/free-solid-svg-icons": "7.3.1",
     "@fortawesome/react-fontawesome": "3.5.0",
     "@tailwindcss/vite": "4.3.5",
-    "antd": "6.7.3",
+    "antd": "6.7.4",
     "clsx": "2.1.1",
-    "motion": "15.0.2",
+    "motion": "15.0.3",
     "parse-domain": "8.4.2",
     "punycode": "2.3.1",
     "qs": "6.17.2",
@@ -44,7 +44,7 @@
     "@types/store": "^2",
     "@types/throttle-debounce": "^5",
     "@vitejs/plugin-react": "^6.3.1",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "^8.4.2"
   }
 }

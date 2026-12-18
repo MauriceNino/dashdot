@@ -33,7 +33,7 @@
     "@biomejs/biome": "2.6.11",
     "cross-env": "10.1.0",
     "turbo": "^2.11.14",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "packageManager": "yarn@4.19.0",
   "workspaces": [
