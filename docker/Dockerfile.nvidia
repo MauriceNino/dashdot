@@ -7,6 +7,10 @@ ENV DASHDOT_IMAGE=nvidia
 ENV DASHDOT_RUNNING_IN_DOCKER=true
 ENV NVIDIA_VISIBLE_DEVICES=all
 ENV NVIDIA_DRIVER_CAPABILITIES="compute,video,utility"
+# The CUDA base image requires a driver for CUDA >= 12.9, so the NVIDIA runtime
+# refuses to start the container with older drivers. dashdot only runs
+# nvidia-smi and does not use CUDA, so skip that check.
+ENV NVIDIA_DISABLE_REQUIRE=true
 
 RUN \
   /bin/echo ">> installing dependencies" &&\
