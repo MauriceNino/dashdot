@@ -11,6 +11,11 @@ const config = {
   images: {
     unoptimized: true,
   },
+  // Otherwise, `next dev` writes instructions for AI agents into AGENTS.md
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
 };
 
 export default withMDX(config);
