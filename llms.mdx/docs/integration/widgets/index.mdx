@@ -1,10 +1,6 @@
 # Widgets
 
-
-
-import { WidgetPreview } from '@/components/widget-preview';
-
-Manual [#manual]
+## Manual [#manual]
 
 You can implement your running dash. instance on your websites and personal dashboards, via iframes that
 can be configured using query parameters.
@@ -18,80 +14,80 @@ can be configured using query parameters.
 ></iframe>
 ```
 
-Parameters [#parameters]
+## Parameters [#parameters]
 
-graph [#graph]
+### `graph` [#graph]
 
 Select the specific graph that you want to show.
 
-* type: `string` (`cpu`, `storage`, `ram`, `network`, `gpu`)
-* required: `true`
+- type: `string` (`cpu`, `storage`, `ram`, `network`, `gpu`)
+- required: `true`
 
-multiView [#multiview]
+### `multiView` [#multiview]
 
 For the `cpu` and `storage` widgets, there are multi-device views.
 These can be shown, by passing this parameter.
 
-* type: `boolean`
+- type: `boolean`
 
-filter [#filter]
+### `filter` [#filter]
 
 For views with multiple graphs, filter the view to just a single graph.
 
-* type (when `graph=network`): `string` (`up`, `down`)
-* type (when `graph=gpu`): `string` (`load`, `memory`)
+- type (when `graph=network`): `string` (`up`, `down`)
+- type (when `graph=gpu`): `string` (`load`, `memory`)
 
-showPercentage [#showpercentage]
+### `showPercentage` [#showpercentage]
 
 Show a label with the current percentage of the graph.
 
-* type: `boolean`
+- type: `boolean`
 
-theme [#theme]
+### `theme` [#theme]
 
 To override the theme of the graph. If this is not passed, the default theme of the users browser is used.
 
-* type: `string` (`dark`, `light`)
+- type: `string` (`dark`, `light`)
 
-color [#color]
+### `color` [#color]
 
 To override the color of the graph, passed as a hex string. If this is not passed, the default color of the widget is used.
-The color needs to be passed *without* the trailing `#`.
+The color needs to be passed _without_ the trailing `#`.
 
-* type: `string`
+- type: `string`
 
-surface [#surface]
+### `surface` [#surface]
 
 To override the background color, passed as a hex string. If this is not passed, the default color of the theme is used.
-The color needs to be passed *without* the trailing `#`.
+The color needs to be passed _without_ the trailing `#`.
 
-* type: `string`
+- type: `string`
 
-innerRadius [#innerradius]
+### `innerRadius` [#innerradius]
 
 This changes the `border-radius` on the graphs. This is mainly needed to add `border-radius` on views with multiple graphs,
 like the network graph. If you want to add a bigger `border-radius` to the whole container, just add it to the iframe's styles.
 
-* type: `string`
+- type: `string`
 
-gap [#gap]
+### `gap` [#gap]
 
 This changes the `gap` between the graphs. This is mainly needed on views with multiple graphs, like the network graph.
 
-* type: `string`
+- type: `string`
 
-textSize [#textsize]
+### `textSize` [#textsize]
 
 This changes the `font-size` of the texts (e.g. percentage) in your graph.
 
-* type: `string`
+- type: `string`
 
-textOffset [#textoffset]
+### `textOffset` [#textoffset]
 
 This changes the `margin` of the texts (e.g. percentage) in your graph.
 
-* type: `string`
+- type: `string`
 
-Widget Creator [#widget-creator]
+## Widget Creator [#widget-creator]
 
 <WidgetPreview />

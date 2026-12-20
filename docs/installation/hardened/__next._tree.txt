@@ -1,0 +1,7 @@
+:HL["/_next/static/chunks/1q962l1oi3i98.css","style"]
+:HL["/_next/static/chunks/28tfr7bok-a-v.css","style"]
+:HL["/_next/static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":{"n":"slug","t":"oc","k":"installation/hardened","s":[]},"h":96,"c":"$Q3"}]]
+1:[["children",{"s":"docs","h":96,"c":"$Q2"}]]
+0:{"b":"HZoiHZvH4kFFRTWoxIf24","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

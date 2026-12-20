@@ -1,23 +1,24 @@
 # Docker-Compose
 
-
-
 ```yaml
-version: '3.5'
-
 services:
   dash:
     image: mauricenino/dashdot:latest
     restart: unless-stopped
     privileged: true
+    pid: host
     ports:
       - '80:3001'
     volumes:
-      - /:/mnt/host:ro
       - ./config:/app/config
 ```
 
-Configuration [#configuration]
+<Callout title="Privileged container" type="info">
+The container needs `privileged: true` and `pid: host` to read all data of the host. To keep the web server
+unprivileged, see the [hardened setup](./hardened).
+</Callout>
+
+## Configuration [#configuration]
 
 On the first startup, dash. creates the config file `/app/config/dashdot.yaml` with all available options
 and their default values. With the `./config:/app/config` volume above, you can find and edit it at
@@ -40,18 +41,17 @@ services:
 
 See [Configuration](../configuration) for all ways to configure dash.
 
-GPU Support [#gpu-support]
+## GPU Support [#gpu-support]
 
 GPU support is available with another image tag and a slightly different config.
 
 ```yaml
-version: '3.5'
-
 services:
   dash:
     image: mauricenino/dashdot:nvidia
     restart: unless-stopped
     privileged: true
+    pid: host
     deploy:
       resources:
         reservations:
@@ -61,7 +61,6 @@ services:
     ports:
       - '80:3001'
     volumes:
-      - /:/mnt/host:ro
       - ./config:/app/config
     environment:
       DASHDOT_CONFIG: |

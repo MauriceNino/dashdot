@@ -1,17 +1,20 @@
 # Docker
 
-
-
 ```bash
 docker container run -it \
   -p 80:3001 \
-  -v /:/mnt/host:ro \
   -v ./config:/app/config \
   --privileged \
+  --pid host \
   mauricenino/dashdot
 ```
 
-Configuration [#configuration]
+<Callout title="Privileged container" type="info">
+The container needs `--privileged` and `--pid host` to read all data of the host. To keep the web server
+unprivileged, see the [hardened setup](./hardened).
+</Callout>
+
+## Configuration [#configuration]
 
 On the first startup, dash. creates the config file `/app/config/dashdot.yaml` with all available options
 and their default values. Mount the `/app/config` folder (see `-v ./config:/app/config` above)
@@ -29,16 +32,16 @@ docker container run -it \
 
 See [Configuration](../configuration) for all ways to configure dash.
 
-GPU Support [#gpu-support]
+## GPU Support [#gpu-support]
 
 GPU support is available with another image tag and a slightly different command.
 
 ```bash
 docker container run -it \
   -p 80:3001 \
-  -v /:/mnt/host:ro \
   -v ./config:/app/config \
   --privileged \
+  --pid host \
   --gpus all \
   --env DASHDOT_CONFIG="{general: {widgets: {gpu: true}}}" \
   mauricenino/dashdot:nvidia

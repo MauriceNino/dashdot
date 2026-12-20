@@ -1,0 +1,132 @@
+# Hardened Setup
+
+In the default setup, a single container reads the data of the host and serves the dashboard. To read
+everything, it needs `privileged: true` and `pid: host`, so a security issue in the web server (or one of
+its dependencies) would give an attacker full access to the host.
+
+The hardened setup splits dash. into two containers from the same image:
+
+- The **agent** collects the data with full access to the host. It has no port and streams its data
+  over a Unix socket. It does not accept any input: a client that sends anything is disconnected.
+- The **web server** runs as an unprivileged user on a read-only file system, without any capabilities.
+  It collects nothing itself and only passes the data of the agent on to the dashboard and the
+  [API](../integration/api).
+
+If the web server is compromised, the attacker can only read what the dashboard shows anyway.
+
+```yaml
+services:
+  agent:
+    image: mauricenino/dashdot:latest
+    restart: unless-stopped
+    privileged: true
+    pid: host
+    environment:
+      DASHDOT_ROLE: agent
+    volumes:
+      - ./config:/app/config
+      - dashdot-run:/run/dashdot
+
+  web:
+    image: mauricenino/dashdot:latest
+    restart: unless-stopped
+    # Any unprivileged user works
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      DASHDOT_ROLE: web
+    ports:
+      - '80:3001'
+    volumes:
+      - dashdot-run:/run/dashdot:ro
+
+volumes:
+  dashdot-run:
+```
+
+`DASHDOT_ROLE` sets what a container runs: `agent`, `web`, or `single` (the default, which collects and
+serves the data in one container). Both roles are part of the same image.
+
+For GPU support, use the `nvidia` image and the GPU settings from [Docker-Compose](./docker-compose#gpu-support)
+for the agent. The web server can use either image.
+
+## Configuration [#configuration]
+
+The agent's config is used for everything, except the `server` section, which the web server takes
+from its own config. Configure the agent as described in [Docker-Compose](./docker-compose#configuration)
+(the config file is created in `./config` above), and set the `server` options of the web server in its
+`DASHDOT_CONFIG` environment variable, for example:
+
+```yaml
+services:
+  web:
+    environment:
+      DASHDOT_ROLE: web
+      DASHDOT_CONFIG: |
+        server:
+          routing_path: /dashdot
+    # ...
+```
+
+The web server does not write a config file, and only uses the `server` section of its config.
+
+The agent and the web server connect through the socket `/run/dashdot/agent.sock`. Any user may connect
+to it (mode `0666`), so the web server can run as any user. Who can reach it is decided by who can reach
+its path, in Docker the containers that mount the `dashdot-run` volume.
+
+Use the same version of dash. for both containers. The web server reconnects automatically when the
+agent restarts. Until then, the dashboard shows that it waits for the agent, and the API returns status `503`.
+
+## Background collection [#background-collection]
+
+The agent collects the data all the time, as the web server is always connected to it. Disabling
+[`server.enable_background_stats_collection`](../configuration/basic) in the agent's config only stops
+the collection while no web server is connected. The agent never accepts any input from the web server,
+so it cannot know whether the dashboard is open.
+
+## Troubleshooting [#troubleshooting]
+
+Run the CLI in the **agent** container. It checks the container's access to the host and shows the
+raw data, as seen by the agent:
+
+```sh
+docker compose exec agent cli info
+docker compose exec agent cli raw-data
+```
+
+In the web server container, `cli info` shows whether the web server can reach the agent's socket.
+Missing access to the host is expected there.
+
+## Resource usage [#resource-usage]
+
+The agent does the same work as the single container, so the CPU usage stays the same. The second
+process adds about 75 MiB of RAM, mostly the base memory of Node.js.
+
+| Setup              | Process    | CPU (idle) | CPU (dashboard open) | RAM (idle) | RAM (dashboard open) |
+| ------------------ | ---------- | ---------- | -------------------- | ---------- | -------------------- |
+| Single container   | dash.      | 0.13 %     | 0.13 %               | 93.5 MiB   | 97.9 MiB             |
+| Hardened           | agent      | 0.15 %     | 0.15 %               | 82.7 MiB   | 85.8 MiB             |
+| Hardened           | web server | 0.02 %     | 0.02 %               | 84.6 MiB   | 85.1 MiB             |
+| Hardened           | **total**  | 0.17 %     | 0.17 %               | 167.3 MiB  | 170.9 MiB            |
+
+Measured on an AMD Ryzen 7 9800X3D (8 cores, 16 threads) with Node.js 26, without Docker and with the
+default config, except the network widget (no speed tests). CPU is the share of a single core, averaged
+over 60 seconds, including the commands dash. runs to read the data. RAM is the average resident memory.
+The difference in CPU between the setups is within the measuring accuracy. Expect higher CPU usage on
+slower hardware and with more widgets or drives, in both setups alike.
+
+## Without Docker [#without-docker]
+
+The same works with two processes on the host. Build dash. as described in [From Source](./from-source),
+then start the agent as root, and the web server as an unprivileged user:
+
+```bash
+DASHDOT_ROLE=agent sudo -E yarn start
+DASHDOT_ROLE=web yarn start
+```
+
+Both use the config in `apps/server/config`. The agent creates its socket in `/run/dashdot`. To use another
+path, e.g. when `/run/dashdot` cannot be created, set `DASHDOT_AGENT_SOCKET` to the same path on both. To
+try it out, `yarn start:hardened` runs both as the current user, with the socket in `tmp/agent.sock`.

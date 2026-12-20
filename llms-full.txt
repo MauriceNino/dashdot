@@ -1,394 +1,241 @@
-# FAQ
-
-
-
-How can I make the percentage labels in the top left corner stay? [#how-can-i-make-the-percentage-labels-in-the-top-left-corner-stay]
-
-In earlier versions, the top-left percentage labels were on by default, but due to UX decisions, they are now
-only enabled on mobile devices. If you want to bring back the old behavior, there is the flag
-[`general.always_show_percentages`](./configuration/basic#generalalways_show_percentages) for that.
-
-The network information can not be read correctly - what should I do? [#the-network-information-can-not-be-read-correctly---what-should-i-do]
-
-First of all, if you are running docker, make sure that you are passing the `-v /:/mnt/host:ro`
-bind mount. If you have done so, and it still does not work, please do the following:
-
-> Check your logs for a message like `Using network interface "xxxxx"`.
-
-**Is this the correct network interface?** If not, please find out your default interface, and pass the name
-manually, using the [`network.use_interface`](./configuration/network#networkuse_interface) option.
-
-If it **is** the correct network interface, please open a GitHub issue with the relevant log outputs and information.
-
-**Is there no message like this?** If so, please check your log for any errors and open a new issue on GitHub with
-that information.
-
-A drive shows no storage usage - what should I do? [#a-drive-shows-no-storage-usage---what-should-i-do]
-
-In Docker, dash. reads the drives with the `df` and `lsblk` commands of the host, by entering the host's mount
-namespace. This needs the container to run as root (the default) and privileged, with the `-v /:/mnt/host:ro`
-bind mount. You can see that it works by a log message like `Running /usr/bin/df, /usr/bin/lsblk on the host
-for storage info`.
-
-If that is not possible, for example because you set a `user` for the container, dash. reads the drives through
-`/mnt/host` instead and logs a warning starting with `Reading storage info through /mnt/host`. In that case, a
-drive can show no usage if its file system is also mounted as a volume into the container (e.g. when your
-`./config` folder is on that drive). To fix it, run the container as root, or keep the folders you mount into
-the container on a different drive.
-
-If the drive still shows no usage, check the [`storage.devices[].mounts`](./configuration/storage#storagedevicesmounts)
-option, and open a GitHub issue with the relevant log outputs if that does not help.
-
-Can you use dash. without mounting the whole host drive? [#can-you-use-dash-without-mounting-the-whole-host-drive]
-
-Yes, you can - the mount is only needed to make it easier for the user, but you can
-manually mount the relevant parts into the container as well.
-
-If the container runs as root and privileged (the default setup), mounting the host's `/proc` is enough:
-
-* `/proc:/mnt/host/proc:ro` for reading the OS version, the network usage and the usage stats of all drives,
-  by reading them through the namespaces of the host
-
-Otherwise, you need to use the following volume mounts:
-
-* `/etc/os-release:/mnt/host/etc/os-release:ro` for reading the OS version of the host
-* `/proc/1/ns/net:/mnt/host/proc/1/ns/net:ro` for reading the Network usage of the host
-  * alternatively, you can just bind the container to the host network using `--net=host`,
-    but this is not recommended, because it messes with Dockers internal networking
-* `/mnt:/mnt/host/mnt:ro` and `/media:/mnt/host/media:ro` for reading the usage stats of all drives
-  * keep in mind that this covers only the most basic mount paths of linux. if your system uses other mount paths,
-    you will need to manually add them to the list of volumes, following the pattern `/xxx:/mnt/host/xxx:ro`. To
-    check where all your mounts are on your system, you can use the command `df` and run it in a shell.
-
-Answer not found? [#answer-not-found]
-
-If you think there is no answer for your question and it is actually a bug, or a missing feature,
-please create a [new Issue on GitHub](https://github.com/MauriceNino/dashdot/issues).
-
-If you need further help, please [join our Discord](https://discord.gg/3teHFBNQ9W) - we are happy to answer any questions.
-
-<br />
-
-<iframe src="https://discord.com/widget?id=986251291577688064&theme=dark" width="400" height="300" allowtransparency="true" frameBorder="0" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts" />
-
-
-# Documentation
-
-
-
-What is Dash.? [#what-is-dash]
-
-At its core, Dashdot is a monitoring tool that gathers system information and presents
-it through a beautiful, reactive web interface.
-Whether you are running a small Raspberry Pi homelab or a beefy dedicated root server,
-Dashdot gives you an instant overview of:
-
-* **CPU:** Usage, model, and core-specific performance.
-* **Memory:** Real-time RAM utilization.
-* **Storage:** Disk space across all mounted drives.
-* **Network:** Up/Down speeds and total data transferred.
-* **GPU:** Support for monitoring modern graphics cards (only NVIDIA via Docker).
-
-Configuration [#configuration]
-
-Dashdot is designed to be highly plug-and-play, but it offers extensive customization via a **YAML config file**
-or an **environment variable**. These allow you to tweak the behavior and appearance without
-touching the source code.
-
-You can find more details on how to set these options in our [Configuration Section](docs/configuration).
-
-Useful Links [#useful-links]
-
-Need more info or want to see it in action? Check out these resources:
-
-* **[Live Demo](https://dash.mauz.dev/)** - See a real-world instance of Dashdot running.
-* **[Frequently Asked Questions](docs/faq)** - Common troubleshooting steps and "how-to" guides.
-* **[GitHub Repository](https://github.com/MauriceNino/dashdot)** - View the source code, report bugs, or contribute.
-
-Get in Touch [#get-in-touch]
-
-Have questions that aren't answered in the docs? Join our community!
-
-* **[Discord Server](https://discord.gg/S7YmU3B)** - Join our Discord for support, to share your setup,
-  or to discuss new features with the developers and other users.
-
-<br />
-
-<iframe src="https://discord.com/widget?id=986251291577688064&theme=dark" width="400" height="300" allowtransparency="true" frameBorder="0" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts" />
-
-
 # Basic
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-{/* This file is generated by `yarn generate` (apps/docs) from the config schema and `apps/docs/scripts/config-docs.ts`. Do not edit it manually. */}
-
-General [#general]
+## General [#general]
 
 General settings of the dashboard.
 
-general.widgets [#generalwidgets]
+### `general.widgets` [#generalwidgets]
 
 Selects which widgets to show on the dashboard. Items are shown in the order they are listed in, set an item to `false` to hide it.
 
 The available items are: `os`, `cpu`, `storage`, `ram`, `network`, `gpu`.
 
-| Default                                                                 | `ram`, `cpu`, `storage`, `network` (`os` hidden)                           |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| <img alt="Dashboard in normal order" src={__img0} placeholder="blur" /> | <img alt="Dashboard in alternate order" src={__img1} placeholder="blur" /> |
+| Default | `ram`, `cpu`, `storage`, `network` (`os` hidden) |
+| --- | --- |
+| ![Dashboard in normal order](/img/screenshot_darkmode.png) | ![Dashboard in alternate order](/img/screenshot_darkmode_alternate_order.png) |
 
-* type: `Record<'os' | 'cpu' | 'storage' | 'ram' | 'network' | 'gpu', boolean>`
-* default: `{ os: true, cpu: true, storage: true, ram: true, network: true, gpu: false }`
+- type: `Record<'os' | 'cpu' | 'storage' | 'ram' | 'network' | 'gpu', boolean>`
+- default: `{ os: true, cpu: true, storage: true, ram: true, network: true, gpu: false }`
 
-general.page_title [#generalpage_title]
+### `general.page_title` [#generalpage_title]
 
 A custom string to show in the browser page title.
 
-* type: `string`
-* default: `dash.`
+- type: `string`
+- default: `dash.`
 
-general.show_dash_version [#generalshow_dash_version]
+### `general.show_dash_version` [#generalshow_dash_version]
 
 Where to show the version number of your dash. instance: on the bottom right of the page, on hover of the GitHub icon, or not at all.
 
 The available options are: `icon_hover`, `bottom_right`, `none`.
 
-| `bottom_right`                                                           | `icon_hover`                                                                     |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| <img alt="Dash. version bottom right" src={__img2} placeholder="blur" /> | <img alt="Dash. version on GitHub icon hover" src={__img3} placeholder="blur" /> |
+| `bottom_right` | `icon_hover` |
+| --- | --- |
+| ![Dash. version bottom right](/img/version_bottom_right.png) | ![Dash. version on GitHub icon hover](/img/version_server_hover.png) |
 
-* type: `'icon_hover' | 'bottom_right' | 'none'`
-* default: `icon_hover`
+- type: `'icon_hover' | 'bottom_right' | 'none'`
+- default: `icon_hover`
 
-general.color_scheme [#generalcolor_scheme]
+### `general.color_scheme` [#generalcolor_scheme]
 
 The color scheme of the dashboard. `auto` follows the system setting and lets visitors switch between light and dark mode. `light` and `dark` force that color scheme and hide the switch.
 
 The available options are: `auto`, `light`, `dark`.
 
-* type: `'auto' | 'light' | 'dark'`
-* default: `auto`
+- type: `'auto' | 'light' | 'dark'`
+- default: `auto`
 
-general.use_imperial [#generaluse_imperial]
+### `general.use_imperial` [#generaluse_imperial]
 
 Shows any units in the imperial system, instead of the default metric.
 
-| `false`                                                                        | `true`                                                                            |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| <img alt="CPU widget with temps in celsius" src={__img4} placeholder="blur" /> | <img alt="CPU widget with temps in fahrenheit" src={__img5} placeholder="blur" /> |
+| `false` | `true` |
+| --- | --- |
+| ![CPU widget with temps in celsius](/img/cpu_view_temps.png) | ![CPU widget with temps in fahrenheit](/img/cpu_view_temps_fahrenheit.png) |
 
-* type: `boolean`
-* default: `false`
+- type: `boolean`
+- default: `false`
 
-general.always_show_percentages [#generalalways_show_percentages]
+### `general.always_show_percentages` [#generalalways_show_percentages]
 
 Always show the current percentage of each graph in the top-left corner. Without enabling this, they will only be shown on lower resolution devices (mobile phones).
 
-| `false`                                                                     | `true`                                                                   |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| <img alt="Dashboard with no percentages" src={__img6} placeholder="blur" /> | <img alt="Dashboard with percentages" src={__img7} placeholder="blur" /> |
+| `false` | `true` |
+| --- | --- |
+| ![Dashboard with no percentages](/img/screenshot_darkmode.png) | ![Dashboard with percentages](/img/screenshot_darkmode_with_perc.png) |
 
-* type: `boolean`
-* default: `false`
+- type: `boolean`
+- default: `false`
 
-Server [#server]
+## Server [#server]
 
 General settings of the dash. server.
 
-server.port [#serverport]
+### `server.port` [#serverport]
 
 The port where the backend is running (the backend serves the frontend, so it is the same port for both).
 
-* type: `number`
-* default: `3001`
+- type: `number`
+- default: `3001`
 
-server.routing_path [#serverrouting_path]
+### `server.routing_path` [#serverrouting_path]
 
 The path where dash. is being served. This is useful if you want to run dash. behind a reverse proxy on a sub-path (e.g. `https://example.com/dashdot` would need a value of `/dashdot`).
 
-* type: `string`
-* default: `/`
+- type: `string`
+- default: `/`
 
-server.enable_integrations [#serverenable_integrations]
+### `server.enable_integrations` [#serverenable_integrations]
 
 Enables support for integrations: allows cross-origin requests (CORS) and enables the open API endpoints.
 
-* type: `boolean`
-* default: `true`
+- type: `boolean`
+- default: `true`
 
-server.enable_background_stats_collection [#serverenable_background_stats_collection]
+### `server.enable_background_stats_collection` [#serverenable_background_stats_collection]
 
-Collects metrics in the background. If disabled, metrics are only collected while a client is connected.
+Collects metrics in the background. If disabled, metrics are only collected while a client is connected. In the hardened setup, only the setting of the agent applies, whose client is the web server, so it collects all the time either way.
 
-* type: `boolean`
-* default: `true`
-
+- type: `boolean`
+- default: `true`
 
 # CPU
 
-
-
-
-
-
-
-{/* This file is generated by `yarn generate` (apps/docs) from the config schema and `apps/docs/scripts/config-docs.ts`. Do not edit it manually. */}
-
-Options [#options]
+## Options [#options]
 
 Settings of the CPU widget.
 
-cpu.cores_toggle_mode [#cpucores_toggle_mode]
+### `cpu.cores_toggle_mode` [#cpucores_toggle_mode]
 
 Switches the processor core view. The `toggle` option allows you to switch the view from the dashboard, the other options hide the toggle from the dashboard.
 
 The available options are: `toggle`, `multi-core`, `average`.
 
-* type: `'toggle' | 'multi-core' | 'average'`
-* default: `toggle`
+- type: `'toggle' | 'multi-core' | 'average'`
+- default: `toggle`
 
-cpu.labels [#cpulabels]
+### `cpu.labels` [#cpulabels]
 
 Selects which data is shown in the CPU widget. Items are shown in the order they are listed in, set an item to `false` to hide it.
 
 The available items are: `brand`, `model`, `cores`, `threads`, `frequency`.
 
-* type: `Record<'brand' | 'model' | 'cores' | 'threads' | 'frequency', boolean>`
-* default: `{ brand: true, model: true, cores: true, threads: true, frequency: true }`
+- type: `Record<'brand' | 'model' | 'cores' | 'threads' | 'frequency', boolean>`
+- default: `{ brand: true, model: true, cores: true, threads: true, frequency: true }`
 
-Temperature [#temperature]
+## Temperature [#temperature]
 
 Settings of the CPU temperature.
 
-cpu.temps.enabled [#cputempsenabled]
+### `cpu.temps.enabled` [#cputempsenabled]
 
 Show the CPU temperature in the graph. This will probably not work on a VPS, but might work just fine on home servers.
 
 <Callout title="Note" type="info">
-  If you want to show the data using imperial units, you need to set the
-  [`general.use_imperial`](./basic#generaluse_imperial) option to `true`.
+If you want to show the data using imperial units, you need to set the
+[`general.use_imperial`](./basic#generaluse_imperial) option to `true`.
 </Callout>
 
-| `false`                                                         | `true`                                                              |
-| --------------------------------------------------------------- | ------------------------------------------------------------------- |
-| <img alt="CPU widget normal" src={__img0} placeholder="blur" /> | <img alt="CPU widget with temps" src={__img1} placeholder="blur" /> |
+| `false` | `true` |
+| --- | --- |
+| ![CPU widget normal](/img/cpu_view_normal.png) | ![CPU widget with temps](/img/cpu_view_temps.png) |
 
-* type: `boolean`
-* default: `false`
+- type: `boolean`
+- default: `false`
 
-cpu.temps.mode [#cputempsmode]
+### `cpu.temps.mode` [#cputempsmode]
 
 Whether to show the average or the max CPU temperature (across all cores).
 
 The available options are: `avg`, `max`.
 
-* type: `'avg' | 'max'`
-* default: `avg`
+- type: `'avg' | 'max'`
+- default: `avg`
 
-Overrides [#overrides]
+## Overrides [#overrides]
 
 Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.
 
-cpu.override.brand [#cpuoverridebrand]
+### `cpu.override.brand` [#cpuoverridebrand]
 
 The brand of the CPU.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-cpu.override.model [#cpuoverridemodel]
+### `cpu.override.model` [#cpuoverridemodel]
 
 The model of the CPU.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-cpu.override.cores [#cpuoverridecores]
+### `cpu.override.cores` [#cpuoverridecores]
 
 The number of CPU cores.
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-cpu.override.threads [#cpuoverridethreads]
+### `cpu.override.threads` [#cpuoverridethreads]
 
 The number of CPU threads.
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-cpu.override.frequency [#cpuoverridefrequency]
+### `cpu.override.frequency` [#cpuoverridefrequency]
 
 The frequency of the CPU in GHz (e.g. `2.8`).
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-Widget [#widget]
+## Widget [#widget]
 
 Settings of the CPU widget itself.
 
-cpu.widget.grow [#cpuwidgetgrow]
+### `cpu.widget.grow` [#cpuwidgetgrow]
 
 The relative size of the CPU widget.
 
-* type: `number`
-* default: `4`
+- type: `number`
+- default: `4`
 
-cpu.widget.min_width [#cpuwidgetmin_width]
+### `cpu.widget.min_width` [#cpuwidgetmin_width]
 
 The minimum width of the CPU widget (in px).
 
-* type: `number`
-* default: `500`
+- type: `number`
+- default: `500`
 
-cpu.widget.shown_datapoints [#cpuwidgetshown_datapoints]
+### `cpu.widget.shown_datapoints` [#cpuwidgetshown_datapoints]
 
 The amount of datapoints in the CPU graph.
 
-* type: `number`
-* default: `20`
+- type: `number`
+- default: `20`
 
-cpu.widget.poll_interval [#cpuwidgetpoll_interval]
+### `cpu.widget.poll_interval` [#cpuwidgetpoll_interval]
 
 Read the CPU load every x milliseconds.
 
-* type: `number`
-* default: `1000`
-
+- type: `number`
+- default: `1000`
 
 # GPU
 
-
-
-{/* This file is generated by `yarn generate` (apps/docs) from the config schema and `apps/docs/scripts/config-docs.ts`. Do not edit it manually. */}
-
 <Callout title="Note" type="warn">
-  * To use the GPU widget, make sure to enable it in [`general.widgets`](./basic#generalwidgets).
-  * Also, if you are running the docker image, make sure to use the `nvidia` tag (see [Installation with Docker](../installation/docker#gpu-support)).
+- To use the GPU widget, make sure to enable it in [`general.widgets`](./basic#generalwidgets).
+- Also, if you are running the docker image, make sure to use the `nvidia` tag (see [Installation with Docker](../installation/docker#gpu-support)).
 </Callout>
 
-Options [#options]
+## Options [#options]
 
 Settings of the GPU widget. To show it, enable `gpu` in `general.widgets` (and use the `nvidia` image tag for NVIDIA GPUs in Docker).
 
-gpu.devices [#gpudevices]
+### `gpu.devices` [#gpudevices]
 
 The GPUs shown in the widget, in the order they are shown. This list is filled with all detected GPUs if it is empty, using the filters of `auto_add_new_devices`. Set `enabled: false` to hide a GPU (removing its entry only works while `auto_add_new_devices.enabled` is disabled, as it is added again otherwise), and use `override` to manually set its data (null values are gathered automatically).
 
@@ -409,123 +256,116 @@ gpu:
 GPUs that do not match the filters of [`gpu.auto_add_new_devices`](#gpuauto_add_new_devices)
 (`brand_filter` and `model_filter`) are added with `enabled: false`.
 
-* To **hide** a GPU, set `enabled: false`. Removing its entry only works while
+- To **hide** a GPU, set `enabled: false`. Removing its entry only works while
   [`gpu.auto_add_new_devices.enabled`](#gpuauto_add_new_devicesenabled) is disabled, because the GPU is
   added again on the next start otherwise.
+- To **reorder** the GPUs, reorder the entries.
 
-* To **reorder** the GPUs, reorder the entries.
+- type: `object[]`
+- default: `[]` (filled with the detected entries)
 
-* type: `object[]`
-
-* default: `[]` (filled with the detected entries)
-
-gpu.devices[].id [#gpudevicesid]
+#### `gpu.devices[].id` [#gpudevicesid]
 
 The id of the GPU, as detected by dash. (its PCI bus address, or its index if that is not available).
 
-* type: `string`
-* default: detected
+- type: `string`
+- default: detected
 
-gpu.devices[].enabled [#gpudevicesenabled]
+#### `gpu.devices[].enabled` [#gpudevicesenabled]
 
 Whether to show this GPU.
 
-* type: `boolean`
-* default: `true`
+- type: `boolean`
+- default: `true`
 
-gpu.devices[].override.brand [#gpudevicesoverridebrand]
+#### `gpu.devices[].override.brand` [#gpudevicesoverridebrand]
 
 The brand of the GPU.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-gpu.devices[].override.model [#gpudevicesoverridemodel]
+#### `gpu.devices[].override.model` [#gpudevicesoverridemodel]
 
 The model of the GPU.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-gpu.devices[].override.memory [#gpudevicesoverridememory]
+#### `gpu.devices[].override.memory` [#gpudevicesoverridememory]
 
 The memory size of the GPU in MiB (e.g. `4096` for 4 GiB).
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-gpu.labels [#gpulabels]
+### `gpu.labels` [#gpulabels]
 
 Selects which data is shown in the GPU widget. Items are shown in the order they are listed in, set an item to `false` to hide it.
 
 The available items are: `brand`, `model`, `memory`.
 
-* type: `Record<'brand' | 'model' | 'memory', boolean>`
-* default: `{ brand: true, model: true, memory: true }`
+- type: `Record<'brand' | 'model' | 'memory', boolean>`
+- default: `{ brand: true, model: true, memory: true }`
 
-gpu.auto_add_new_devices [#gpuauto_add_new_devices]
+## `gpu.auto_add_new_devices` [#gpuauto_add_new_devices]
 
 Settings for adding detected GPUs to `devices`. The filters are applied whenever detected GPUs are added (when `devices` is filled, and when new GPUs are added automatically). Changing them does not affect the GPUs that are already listed.
 
-gpu.auto_add_new_devices.enabled [#gpuauto_add_new_devicesenabled]
+### `gpu.auto_add_new_devices.enabled` [#gpuauto_add_new_devicesenabled]
 
 Automatically add newly detected GPUs to `devices` on startup. If disabled, `devices` is only filled if it is empty (on the first start, or after you removed all entries). If enabled, removed entries are added again on the next start, so use `enabled: false` to hide a GPU instead.
 
-* type: `boolean`
-* default: `false`
+- type: `boolean`
+- default: `false`
 
-gpu.auto_add_new_devices.brand_filter [#gpuauto_add_new_devicesbrand_filter]
+### `gpu.auto_add_new_devices.brand_filter` [#gpuauto_add_new_devicesbrand_filter]
 
 If set, only GPUs of these brands (e.g. `NVIDIA`) are added with `enabled: true`, all others with `enabled: false`.
 
-* type: `string[]`
-* default: `[]`
+- type: `string[]`
+- default: `[]`
 
-gpu.auto_add_new_devices.model_filter [#gpuauto_add_new_devicesmodel_filter]
+### `gpu.auto_add_new_devices.model_filter` [#gpuauto_add_new_devicesmodel_filter]
 
 If set, only GPUs of these models are added with `enabled: true`, all others with `enabled: false`.
 
-* type: `string[]`
-* default: `[]`
+- type: `string[]`
+- default: `[]`
 
-Widget [#widget]
+## Widget [#widget]
 
 Settings of the GPU widget itself.
 
-gpu.widget.grow [#gpuwidgetgrow]
+### `gpu.widget.grow` [#gpuwidgetgrow]
 
 The relative size of the GPU widget.
 
-* type: `number`
-* default: `6`
+- type: `number`
+- default: `6`
 
-gpu.widget.min_width [#gpuwidgetmin_width]
+### `gpu.widget.min_width` [#gpuwidgetmin_width]
 
 The minimum width of the GPU widget (in px).
 
-* type: `number`
-* default: `700`
+- type: `number`
+- default: `700`
 
-gpu.widget.shown_datapoints [#gpuwidgetshown_datapoints]
+### `gpu.widget.shown_datapoints` [#gpuwidgetshown_datapoints]
 
 The amount of datapoints in the GPU graph.
 
-* type: `number`
-* default: `20`
+- type: `number`
+- default: `20`
 
-gpu.widget.poll_interval [#gpuwidgetpoll_interval]
+### `gpu.widget.poll_interval` [#gpuwidgetpoll_interval]
 
 Read the GPU load every x milliseconds.
 
-* type: `number`
-* default: `1000`
-
+- type: `number`
+- default: `1000`
 
 # Configuration
-
-
-
-import { CpuIcon, SettingsIcon, HardDriveIcon, ServerIcon, MemoryStickIcon, NetworkIcon, GpuIcon } from 'lucide-react';
 
 dash. can be configured using a YAML config file and the `DASHDOT_CONFIG` environment variable.
 If an option is set in multiple places, the following order applies (later ones take precedence):
@@ -534,7 +374,7 @@ If an option is set in multiple places, the following order applies (later ones 
 2. Config file
 3. The `DASHDOT_CONFIG` environment variable
 
-Config file [#config-file]
+## Config file [#config-file]
 
 On the first startup, dash. creates a config file at `./config/dashdot.yaml` (relative to the working directory,
 so `/app/config/dashdot.yaml` in Docker), which contains all available options with their default values.
@@ -575,34 +415,34 @@ To use a different location, set the `DASHDOT_CONFIG_FILE` environment variable 
 `DASHDOT_CONFIG_FILE=/path/to/dashdot.yaml`). Relative paths are resolved from the working directory.
 
 <Callout title="Editor support" type="info">
-  A [JSON schema](/config.schema.json) is available for the config file. Editors that use the YAML language
-  server (e.g. VS Code with the YAML extension) pick it up automatically from the comment at the top of the
-  generated file, and show the description of each option on hover, autocompletion and validation.
+A [JSON schema](/config.schema.json) is available for the config file. Editors that use the YAML language
+server (e.g. VS Code with the YAML extension) pick it up automatically from the comment at the top of the
+generated file, and show the description of each option on hover, autocompletion and validation.
 </Callout>
 
-Environment variable [#environment-variable]
+## Environment variable [#environment-variable]
 
 You can also pass (parts of) the config as YAML in the `DASHDOT_CONFIG` environment variable. On every startup,
 it is merged on top of the config file, so it takes precedence over the values in the file. It is only applied
 in memory and never written to the config file, so removing a value from the variable restores the value of
 the file:
 
-* maps are merged, so you only need to set the options you want to change
-* device lists (e.g. [`storage.devices`](./configuration/storage#storagedevices)) are merged by `id`, so you only
+- maps are merged, so you only need to set the options you want to change
+- device lists (e.g. [`storage.devices`](./configuration/storage#storagedevices)) are merged by `id`, so you only
   need to list the devices you want to change. Entries with a new `id` are added at the end, and `devices: null`
   clears the list
-* item toggles (e.g. [`general.widgets`](./configuration/basic#generalwidgets)) are merged too, so `{gpu: true}`
+- item toggles (e.g. [`general.widgets`](./configuration/basic#generalwidgets)) are merged too, so `{gpu: true}`
   only enables the GPU widget. To change the order, list all items
-* all other values replace the value from the config file
+- all other values replace the value from the config file
 
 <Callout title="Invalid configuration" type="warn">
-  If the config file or `DASHDOT_CONFIG` cannot be parsed, or contains an invalid value or an unknown option,
-  dash. does not start and logs all errors instead.
+If the config file or `DASHDOT_CONFIG` cannot be parsed, or contains an invalid value or an unknown option,
+dash. does not start and logs all errors instead.
 </Callout>
 
 <Callout title="Note" type="info">
-  If the config file is not writable (e.g. a read-only mount), dash. still starts, but logs a warning listing the
-  changes to the file (e.g. missing options or detected devices) that could not be saved.
+If the config file is not writable (e.g. a read-only mount), dash. still starts, but logs a warning listing the
+changes to the file (e.g. missing options or detected devices) that could not be saved.
 </Callout>
 
 ```yaml title="docker-compose.yml"
@@ -626,94 +466,85 @@ services:
 Where multi-line values are inconvenient (e.g. `docker run`), use the single-line YAML syntax:
 `DASHDOT_CONFIG='{cpu: {temps: {enabled: true}}, general: {use_imperial: true}}'`.
 
-Options [#options]
+## Options [#options]
 
 <Cards>
-  <Card href="configuration/basic" icon={<SettingsIcon />} title="Basic Configuration">
-    Configure the shown widgets, the page title, units, the port, sub-path routing, and more.
-  </Card>
+<Card href="configuration/basic" title="Basic Configuration">
+Configure the shown widgets, the page title, units, the port, sub-path routing, and more.
+</Card>
 
-  <Card href="configuration/server" icon={<ServerIcon />} title="Server Configuration">
-    Choose the shown labels, show a custom host, override the OS information, and more.
-  </Card>
+<Card href="configuration/server" title="Server Configuration">
+Choose the shown labels, show a custom host, override the OS information, and more.
+</Card>
 
-  <Card href="configuration/cpu" icon={<CpuIcon />} title="CPU Configuration">
-    Enable CPU temperature monitoring, set the core view, override the CPU information, and more.
-  </Card>
+<Card href="configuration/cpu" title="CPU Configuration">
+Enable CPU temperature monitoring, set the core view, override the CPU information, and more.
+</Card>
 
-  <Card href="configuration/storage" icon={<HardDriveIcon />} title="Storage Configuration">
-    Configure the shown drives, RAIDs, virtual drives, mounts, and more.
-  </Card>
+<Card href="configuration/storage" title="Storage Configuration">
+Configure the shown drives, RAIDs, virtual drives, mounts, and more.
+</Card>
 
-  <Card href="configuration/ram" icon={<MemoryStickIcon />} title="Memory Configuration">
-    Choose the shown labels, the graph, override the memory information, and more.
-  </Card>
+<Card href="configuration/ram" title="Memory Configuration">
+Choose the shown labels, the graph, override the memory information, and more.
+</Card>
 
-  <Card href="configuration/network" icon={<NetworkIcon />} title="Network Configuration">
-    Configure default network interface, speedtest settings, units, and more.
-  </Card>
+<Card href="configuration/network" title="Network Configuration">
+Configure default network interface, speedtest settings, units, and more.
+</Card>
 
-  <Card href="configuration/gpu" icon={<GpuIcon />} title="GPU Configuration">
-    Configure the shown GPUs, override their information, and more.
-  </Card>
+<Card href="configuration/gpu" title="GPU Configuration">
+Configure the shown GPUs, override their information, and more.
+</Card>
 </Cards>
-
 
 # Network
 
-
-
-
-
-
-
-{/* This file is generated by `yarn generate` (apps/docs) from the config schema and `apps/docs/scripts/config-docs.ts`. Do not edit it manually. */}
-
-Options [#options]
+## Options [#options]
 
 Settings of the network widget.
 
-network.use_interface [#networkuse_interface]
+### `network.use_interface` [#networkuse_interface]
 
 The name of the network interface to use, if dash. detects the wrong default interface.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-network.speed_as_bytes [#networkspeed_as_bytes]
+### `network.speed_as_bytes` [#networkspeed_as_bytes]
 
 Show the upload and download speed in bytes (e.g. Megabytes per second) instead of bits (e.g. Megabit per second).
 
-| `false`                                                                                    | `true`                                                                                      |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| <img alt="Network widget with speed in bits per second" src={__img0} placeholder="blur" /> | <img alt="Network widget with speed in bytes per second" src={__img1} placeholder="blur" /> |
+| `false` | `true` |
+| --- | --- |
+| ![Network widget with speed in bits per second](/img/network_bits_per_second.png) | ![Network widget with speed in bytes per second](/img/network_bytes_per_second.png) |
 
-* type: `boolean`
-* default: `false`
+- type: `boolean`
+- default: `false`
 
-network.labels [#networklabels]
+### `network.labels` [#networklabels]
 
 Selects which data is shown in the network widget. Items are shown in the order they are listed in, set an item to `false` to hide it.
 
 The available items are: `type`, `speed_up`, `speed_down`, `interface_speed`, `public_ip`.
 
-* type: `Record<'type' | 'speed_up' | 'speed_down' | 'interface_speed' | 'public_ip', boolean>`
-* default: `{ type: true, speed_up: true, speed_down: true, interface_speed: true, public_ip: false }`
+- type: `Record<'type' | 'speed_up' | 'speed_down' | 'interface_speed' | 'public_ip', boolean>`
+- default: `{ type: true, speed_up: true, speed_down: true, interface_speed: true, public_ip: false }`
 
-Speed test [#speed-test]
+## Speed test [#speed-test]
 
 Settings of the network speed test.
 
-network.speed_test.accept_ookla_eula [#networkspeed_testaccept_ookla_eula]
+### `network.speed_test.accept_ookla_eula` [#networkspeed_testaccept_ookla_eula]
 
-Use the newer and more accurate `speedtest` tool from Ookla, instead of the old `speedtest-cli`. By enabling this, you accept the EULA ([https://www.speedtest.net/about/eula](https://www.speedtest.net/about/eula)), terms ([https://www.speedtest.net/about/terms](https://www.speedtest.net/about/terms)) and privacy policy ([https://www.speedtest.net/about/privacy](https://www.speedtest.net/about/privacy)) of Ookla.
+Use the newer and more accurate `speedtest` tool from Ookla, instead of the old `speedtest-cli`. By enabling this, you accept the EULA (https://www.speedtest.net/about/eula), terms (https://www.speedtest.net/about/terms) and privacy policy (https://www.speedtest.net/about/privacy) of Ookla.
 
-* type: `boolean`
-* default: `false`
+- type: `boolean`
+- default: `false`
 
-network.speed_test.from_path [#networkspeed_testfrom_path]
+### `network.speed_test.from_path` [#networkspeed_testfrom_path]
 
-A local file path from where dash. reads its speed test results, instead of running speed tests. In Docker, prepend the path with `/mnt/host`.
+A local file path from where dash. reads its speed test results, instead of running speed tests. In Docker, mount the file into the container (e.g. `-v /path/to/result.json:/app/speedtest_result:ro`) and use the path inside the container.
 
 This is also useful if you want to disable speed tests, as you can just pass a maximum value for your
 network graphs and then disable the `speed_up` and `speed_down` labels in your network widget.
@@ -732,272 +563,253 @@ The file needs to have the following format:
 The values can be passed in bit (`"unit": "bit"`, e.g. `100000000` for 100 Mb/s, because it is
 `100 * 1000 * 1000`) or in bytes (`"unit": "byte"`, e.g. `100000000` for 800 Mb/s).
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-network.speed_test.interval [#networkspeed_testinterval]
+### `network.speed_test.interval` [#networkspeed_testinterval]
 
 At which interval the network speed test is rerun (in minutes).
 
-* type: `number`
-* default: `240`
+- type: `number`
+- default: `240`
 
-network.speed_test.interval_cron [#networkspeed_testinterval_cron]
+### `network.speed_test.interval_cron` [#networkspeed_testinterval_cron]
 
 At which interval the network speed test is rerun, as a cron string (e.g. `0 0 * * *` for every day at midnight). Overrides `network.speed_test.interval` if set.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-Overrides [#overrides]
+## Overrides [#overrides]
 
 Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.
 
-network.override.type [#networkoverridetype]
+### `network.override.type` [#networkoverridetype]
 
 The type of the network connection.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-network.override.speed_up [#networkoverridespeed_up]
+### `network.override.speed_up` [#networkoverridespeed_up]
 
 The upload speed in bit (e.g. `100000000` for 100 Mb/s).
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-network.override.speed_down [#networkoverridespeed_down]
+### `network.override.speed_down` [#networkoverridespeed_down]
 
 The download speed in bit (e.g. `100000000` for 100 Mb/s).
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-network.override.interface_speed [#networkoverrideinterface_speed]
+### `network.override.interface_speed` [#networkoverrideinterface_speed]
 
 The interface speed in Megabit (e.g. `10000` for 10 Gb/s).
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-network.override.public_ip [#networkoverridepublic_ip]
+### `network.override.public_ip` [#networkoverridepublic_ip]
 
 The public IP address.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-Widget [#widget]
+## Widget [#widget]
 
 Settings of the network widget itself.
 
-network.widget.grow [#networkwidgetgrow]
+### `network.widget.grow` [#networkwidgetgrow]
 
 The relative size of the network widget.
 
-* type: `number`
-* default: `6`
+- type: `number`
+- default: `6`
 
-network.widget.min_width [#networkwidgetmin_width]
+### `network.widget.min_width` [#networkwidgetmin_width]
 
 The minimum width of the network widget (in px).
 
-* type: `number`
-* default: `500`
+- type: `number`
+- default: `500`
 
-network.widget.shown_datapoints [#networkwidgetshown_datapoints]
+### `network.widget.shown_datapoints` [#networkwidgetshown_datapoints]
 
 The amount of datapoints in each of the network graphs.
 
-* type: `number`
-* default: `20`
+- type: `number`
+- default: `20`
 
-network.widget.poll_interval [#networkwidgetpoll_interval]
+### `network.widget.poll_interval` [#networkwidgetpoll_interval]
 
 Read the network load every x milliseconds.
 
-* type: `number`
-* default: `1000`
-
+- type: `number`
+- default: `1000`
 
 # RAM
 
-
-
-{/* This file is generated by `yarn generate` (apps/docs) from the config schema and `apps/docs/scripts/config-docs.ts`. Do not edit it manually. */}
-
-Options [#options]
+## Options [#options]
 
 Settings of the memory (RAM) widget.
 
-ram.labels [#ramlabels]
+### `ram.labels` [#ramlabels]
 
 Selects which data is shown in the memory widget. Items are shown in the order they are listed in, set an item to `false` to hide it.
 
 The available items are: `brand`, `type`, `size`, `frequency`.
 
-* type: `Record<'brand' | 'type' | 'size' | 'frequency', boolean>`
-* default: `{ brand: true, type: true, size: true, frequency: true }`
+- type: `Record<'brand' | 'type' | 'size' | 'frequency', boolean>`
+- default: `{ brand: true, type: true, size: true, frequency: true }`
 
-Overrides [#overrides]
+## Overrides [#overrides]
 
 Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.
 
-ram.override.brand [#ramoverridebrand]
+### `ram.override.brand` [#ramoverridebrand]
 
 The brand of the memory.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-ram.override.size [#ramoverridesize]
+### `ram.override.size` [#ramoverridesize]
 
 The size of the memory in bytes (e.g. `34359738368` for 32 GiB).
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-ram.override.type [#ramoverridetype]
+### `ram.override.type` [#ramoverridetype]
 
 The type of the memory.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-ram.override.frequency [#ramoverridefrequency]
+### `ram.override.frequency` [#ramoverridefrequency]
 
 The frequency of the memory.
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-Widget [#widget]
+## Widget [#widget]
 
 Settings of the memory widget itself.
 
-ram.widget.grow [#ramwidgetgrow]
+### `ram.widget.grow` [#ramwidgetgrow]
 
 The relative size of the memory widget.
 
-* type: `number`
-* default: `4`
+- type: `number`
+- default: `4`
 
-ram.widget.min_width [#ramwidgetmin_width]
+### `ram.widget.min_width` [#ramwidgetmin_width]
 
 The minimum width of the memory widget (in px).
 
-* type: `number`
-* default: `500`
+- type: `number`
+- default: `500`
 
-ram.widget.shown_datapoints [#ramwidgetshown_datapoints]
+### `ram.widget.shown_datapoints` [#ramwidgetshown_datapoints]
 
 The amount of datapoints in the memory graph.
 
-* type: `number`
-* default: `20`
+- type: `number`
+- default: `20`
 
-ram.widget.poll_interval [#ramwidgetpoll_interval]
+### `ram.widget.poll_interval` [#ramwidgetpoll_interval]
 
 Read the memory load every x milliseconds.
 
-* type: `number`
-* default: `1000`
-
+- type: `number`
+- default: `1000`
 
 # Server
 
-
-
-
-
-
-
-{/* This file is generated by `yarn generate` (apps/docs) from the config schema and `apps/docs/scripts/config-docs.ts`. Do not edit it manually. */}
-
-Options [#options]
+## Options [#options]
 
 Settings of the server (OS) widget.
 
-os.labels [#oslabels]
+### `os.labels` [#oslabels]
 
 Selects which data is shown in the server widget. Items are shown in the order they are listed in, set an item to `false` to hide it.
 
 The available items are: `os`, `arch`, `up_since`, `dash_version`.
 
-* type: `Record<'os' | 'arch' | 'up_since' | 'dash_version', boolean>`
-* default: `{ os: true, arch: true, up_since: true, dash_version: false }`
+- type: `Record<'os' | 'arch' | 'up_since' | 'dash_version', boolean>`
+- default: `{ os: true, arch: true, up_since: true, dash_version: false }`
 
-Host [#host]
+## Host [#host]
 
 Settings of the host shown in the server widget.
 
-os.host.show [#oshostshow]
+### `os.host.show` [#oshostshow]
 
 Show the host part in the server widget (e.g. `dash.` -> `dash.mauz.dev`).
 
-| `false`                                                            | `true`                                                                |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| <img alt="Server widget normal" src={__img0} placeholder="blur" /> | <img alt="Server widget with host" src={__img1} placeholder="blur" /> |
+| `false` | `true` |
+| --- | --- |
+| ![Server widget normal](/img/server_view_normal.png) | ![Server widget with host](/img/server_view_with_host.png) |
 
-* type: `boolean`
-* default: `false`
+- type: `boolean`
+- default: `false`
 
-os.host.custom [#oshostcustom]
+### `os.host.custom` [#oshostcustom]
 
 A custom host to show in the server widget (needs `os.host.show` enabled to work).
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-Overrides [#overrides]
+## Overrides [#overrides]
 
 Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.
 
-os.override.os [#osoverrideos]
+### `os.override.os` [#osoverrideos]
 
 The name of the operating system.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-os.override.arch [#osoverridearch]
+### `os.override.arch` [#osoverridearch]
 
 The architecture of the system.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-Widget [#widget]
+## Widget [#widget]
 
 Settings of the OS widget itself.
 
-os.widget.grow [#oswidgetgrow]
+### `os.widget.grow` [#oswidgetgrow]
 
 The relative size of the OS widget.
 
-* type: `number`
-* default: `2.5`
+- type: `number`
+- default: `2.5`
 
-os.widget.min_width [#oswidgetmin_width]
+### `os.widget.min_width` [#oswidgetmin_width]
 
 The minimum width of the OS widget (in px).
 
-* type: `number`
-* default: `300`
-
+- type: `number`
+- default: `300`
 
 # Storage
 
-
-
-{/* This file is generated by `yarn generate` (apps/docs) from the config schema and `apps/docs/scripts/config-docs.ts`. Do not edit it manually. */}
-
-Options [#options]
+## Options [#options]
 
 Settings of the storage widget.
 
-storage.devices [#storagedevices]
+### `storage.devices` [#storagedevices]
 
 The drives shown in the widget, in the order they are shown. This list is filled with all detected drives if it is empty, using the filters of `auto_add_new_devices`. Set `enabled: false` to hide a drive (removing its entry only works while `auto_add_new_devices.enabled` is disabled, as it is added again otherwise), and use `override` to manually set its data (null values are gathered automatically). Each drive can be part of a RAID (see `storage.raids`) and can have a list of mounts that count towards its usage.
 
@@ -1025,13 +837,11 @@ storage:
 Drives that match the filters of [`storage.auto_add_new_devices`](#storageauto_add_new_devices)
 (`ignored_devices` and `ignored_fs_types`) are added with `enabled: false`.
 
-* To **hide** a drive, set `enabled: false`. Removing its entry only works while
+- To **hide** a drive, set `enabled: false`. Removing its entry only works while
   [`storage.auto_add_new_devices.enabled`](#storageauto_add_new_devicesenabled) is disabled, because the
   drive is added again on the next start otherwise.
-
-* To **reorder** the drives, reorder the entries. A RAID is shown at the position of its first drive.
-
-* To **add a virtual drive** (e.g. a `fuse.mergerfs` pool), add an entry with an `id` of your choice:
+- To **reorder** the drives, reorder the entries. A RAID is shown at the position of its first drive.
+- To **add a virtual drive** (e.g. a `fuse.mergerfs` pool), add an entry with an `id` of your choice:
 
   ```yaml
   - id: pool
@@ -1041,41 +851,40 @@ Drives that match the filters of [`storage.auto_add_new_devices`](#storageauto_a
       brand: My Pool # the shown name
   ```
 
-* type: `object[]`
+- type: `object[]`
+- default: `[]` (filled with the detected entries)
 
-* default: `[]` (filled with the detected entries)
-
-storage.devices[].id [#storagedevicesid]
+#### `storage.devices[].id` [#storagedevicesid]
 
 The device name of the drive (e.g. `sda`), as detected by dash.
 
-* type: `string`
-* default: detected
+- type: `string`
+- default: detected
 
-storage.devices[].enabled [#storagedevicesenabled]
+#### `storage.devices[].enabled` [#storagedevicesenabled]
 
 Whether to show this drive.
 
-* type: `boolean`
-* default: `true`
+- type: `boolean`
+- default: `true`
 
-storage.devices[].virtual [#storagedevicesvirtual]
+#### `storage.devices[].virtual` [#storagedevicesvirtual]
 
 Whether this is a virtual drive (e.g. a `fuse.mergerfs` pool), that is not detected by dash. Its size and usage are calculated from its `mounts`, which need to be set. Virtual drives are only shown in the storage split view, not in the pie chart or the drive list. Add them manually with an `id` of your choice.
 
-* type: `boolean`
-* default: `false`
+- type: `boolean`
+- default: `false`
 
-storage.devices[].raid [#storagedevicesraid]
+#### `storage.devices[].raid` [#storagedevicesraid]
 
 The id of the RAID (in `storage.raids`) this drive is part of. Drives with the same RAID are shown as one entry.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-storage.devices[].mounts [#storagedevicesmounts]
+#### `storage.devices[].mounts` [#storagedevicesmounts]
 
-The mount points whose usage counts towards the used space (e.g. `/` or `/mnt/data`, without the `/mnt/host` prefix in Docker). If unset (null), the mounts are detected automatically on every update, so newly mounted partitions are counted too. If set, only the listed mounts are counted (an empty list shows no usage). For drives in a RAID, the mounts of the RAID and of all its drives are counted (they are detected automatically if none of them are set).
+The mount points whose usage counts towards the used space (e.g. `/` or `/mnt/data`), exactly as listed in the storage report in the log on startup. In Docker, this can also be a mount of the container (e.g. a volume). If unset (null), the mounts are detected automatically on every update, so newly mounted partitions are counted too. If set, only the listed mounts are counted (an empty list shows no usage). For drives in a RAID, the mounts of the RAID and of all its drives are counted (they are detected automatically if none of them are set).
 
 By default (`null`), dash. detects the mounts of the drive on every update, so you only need to
 set this if the detected usage is wrong (e.g. to count a bind mount, or to leave out a mount):
@@ -1085,33 +894,42 @@ set this if the detected usage is wrong (e.g. to count a bind mount, or to leave
   mounts: [/, /mnt/data]
 ```
 
+Each path must be a mount point exactly as dash. sees it. On startup, dash. logs all mounts it can see in the
+storage report, so copy the path from there:
+
+- In Docker with the default setup (privileged and `pid: host`), the mounts of the host are listed with their
+  paths on the host (e.g. `/mnt/data`).
+- Without it, the host is read through `/mnt/host`, so the mounts are listed as `/mnt/host/mnt/data`. You
+  can also mount a drive into the container as a volume (e.g. `-v /mnt/data:/data:ro`) and use its path in
+  the container (`/data`).
+
 Space of the drive that is not covered by its mounts (e.g. unpartitioned space) is counted as used.
 
-* type: `string[] | null`
-* default: `null`
+- type: `string[] | null`
+- default: `null`
 
-storage.devices[].override.brand [#storagedevicesoverridebrand]
+#### `storage.devices[].override.brand` [#storagedevicesoverridebrand]
 
 The brand of the drive (for virtual drives: the shown name).
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-storage.devices[].override.type [#storagedevicesoverridetype]
+#### `storage.devices[].override.type` [#storagedevicesoverridetype]
 
 The type of the drive (e.g. `SSD`).
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-storage.devices[].override.size [#storagedevicesoverridesize]
+#### `storage.devices[].override.size` [#storagedevicesoverridesize]
 
 The size of the drive in bytes (e.g. `34359738368` for 32 GiB). For drives in a RAID, this is used to calculate the size of the RAID.
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-storage.raids [#storageraids]
+### `storage.raids` [#storageraids]
 
 The RAIDs that drives can be part of (see `storage.devices[].raid`). Filled with the detected RAIDs together with `storage.devices`. You can also add RAIDs that dash. does not detect, with an `id` of your choice.
 
@@ -1125,24 +943,24 @@ storage:
       size: null
 ```
 
-* type: `object[]`
-* default: `[]` (filled with the detected entries)
+- type: `object[]`
+- default: `[]` (filled with the detected entries)
 
-storage.raids[].id [#storageraidsid]
+#### `storage.raids[].id` [#storageraidsid]
 
 The id of the RAID (e.g. its device name `md0`), referenced by `storage.devices[].raid`.
 
-* type: `string`
-* default: detected
+- type: `string`
+- default: detected
 
-storage.raids[].label [#storageraidslabel]
+#### `storage.raids[].label` [#storageraidslabel]
 
 The label shown for the RAID. Defaults to the id if unset.
 
-* type: `string | null`
-* default: `null`
+- type: `string | null`
+- default: `null`
 
-storage.raids[].type [#storageraidstype]
+#### `storage.raids[].type` [#storageraidstype]
 
 The RAID level, used to calculate the size of the RAID from the sizes of its drives (e.g. raid1 mirrors the data, so its size is the size of the smallest drive). If it matches the detected level and drives, the detected size is used. With `other`, the sizes of all drives are added up.
 
@@ -1159,110 +977,260 @@ With *n* drives:
 | `raid10` | (n / 2) × smallest drive                    |
 | `other`  | sum of all drives                           |
 
-* type: `'raid0' | 'raid1' | 'raid5' | 'raid6' | 'raid10' | 'other'`
-* default: `other`
+- type: `'raid0' | 'raid1' | 'raid5' | 'raid6' | 'raid10' | 'other'`
+- default: `other`
 
-storage.raids[].mounts [#storageraidsmounts]
+#### `storage.raids[].mounts` [#storageraidsmounts]
 
-The mount points whose usage counts towards the used space (e.g. `/` or `/mnt/data`, without the `/mnt/host` prefix in Docker). If unset (null), the mounts are detected automatically on every update, so newly mounted partitions are counted too. If set, only the listed mounts are counted (an empty list shows no usage).
+The mount points whose usage counts towards the used space (e.g. `/` or `/mnt/data`), exactly as listed in the storage report in the log on startup. In Docker, this can also be a mount of the container (e.g. a volume). If unset (null), the mounts are detected automatically on every update, so newly mounted partitions are counted too. If set, only the listed mounts are counted (an empty list shows no usage).
 
-* type: `string[] | null`
-* default: `null`
+- type: `string[] | null`
+- default: `null`
 
-storage.raids[].size [#storageraidssize]
+#### `storage.raids[].size` [#storageraidssize]
 
 The size of the RAID in bytes. Overrides the calculated size if set.
 
-* type: `number | null`
-* default: `null`
+- type: `number | null`
+- default: `null`
 
-storage.labels [#storagelabels]
+### `storage.labels` [#storagelabels]
 
 Selects which data is shown in the storage widget. Items are shown in the order they are listed in, set an item to `false` to hide it.
 
 The available items are: `brand`, `type`, `size`, `raid`.
 
-* type: `Record<'brand' | 'type' | 'size' | 'raid', boolean>`
-* default: `{ brand: true, type: true, size: true, raid: true }`
+- type: `Record<'brand' | 'type' | 'size' | 'raid', boolean>`
+- default: `{ brand: true, type: true, size: true, raid: true }`
 
-storage.auto_add_new_devices [#storageauto_add_new_devices]
+## `storage.auto_add_new_devices` [#storageauto_add_new_devices]
 
 Settings for adding detected drives to `devices`. The filters are applied whenever detected drives are added (when `devices` is filled, and when new drives are added automatically). Changing them does not affect the drives that are already listed.
 
-storage.auto_add_new_devices.enabled [#storageauto_add_new_devicesenabled]
+### `storage.auto_add_new_devices.enabled` [#storageauto_add_new_devicesenabled]
 
 Automatically add newly detected drives to `devices` on startup. If disabled, `devices` is only filled if it is empty (on the first start, or after you removed all entries). If enabled, removed entries are added again on the next start, so use `enabled: false` to hide a drive instead.
 
-* type: `boolean`
-* default: `false`
+- type: `boolean`
+- default: `false`
 
-storage.auto_add_new_devices.ignored_devices [#storageauto_add_new_devicesignored_devices]
+### `storage.auto_add_new_devices.ignored_devices` [#storageauto_add_new_devicesignored_devices]
 
 Device names of drives (e.g. `sda`) that are added with `enabled: false`.
 
-* type: `string[]`
-* default: `[]`
+- type: `string[]`
+- default: `[]`
 
-storage.auto_add_new_devices.ignored_fs_types [#storageauto_add_new_devicesignored_fs_types]
+### `storage.auto_add_new_devices.ignored_fs_types` [#storageauto_add_new_devicesignored_fs_types]
 
 File system types (e.g. network shares) that are ignored when detecting the mounts of a drive. Drives with such a file system are added with `enabled: false`.
 
-* type: `string[]`
-* default: `[cifs, 9p, fuse.rclone, fuse.mergerfs, nfs4, iso9660, fuse.shfs, autofs]`
+- type: `string[]`
+- default: `[cifs, 9p, fuse.rclone, fuse.mergerfs, nfs4, iso9660, fuse.shfs, autofs]`
 
-Widget [#widget]
+## Widget [#widget]
 
 Settings of the storage widget itself.
 
-storage.widget.grow [#storagewidgetgrow]
+### `storage.widget.grow` [#storagewidgetgrow]
 
 The relative size of the storage widget.
 
-* type: `number`
-* default: `3.5`
+- type: `number`
+- default: `3.5`
 
-storage.widget.min_width [#storagewidgetmin_width]
+### `storage.widget.min_width` [#storagewidgetmin_width]
 
 The minimum width of the storage widget (in px).
 
-* type: `number`
-* default: `500`
+- type: `number`
+- default: `500`
 
-storage.widget.items_per_page [#storagewidgetitems_per_page]
+### `storage.widget.items_per_page` [#storagewidgetitems_per_page]
 
 The number of drives per page in the storage widget, when multiple drives are present.
 
-* type: `number`
-* default: `3`
+- type: `number`
+- default: `3`
 
-storage.widget.poll_interval [#storagewidgetpoll_interval]
+### `storage.widget.poll_interval` [#storagewidgetpoll_interval]
 
 Read the storage load every x milliseconds.
 
-* type: `number`
-* default: `60000`
+- type: `number`
+- default: `60000`
 
+# FAQ
+
+## Can you use dash. without a privileged container? [#can-you-use-dash-without-a-privileged-container]
+
+Yes. By default, dash. reads the host by entering its namespaces. That needs a container that runs as root, with
+`privileged` and `pid: host`, and such a container has full access to the host. There are two alternatives:
+
+| Setup                                     | Data                | Access to the host                                    |
+| ----------------------------------------- | ------------------- | ----------------------------------------------------- |
+| Default                                   | everything          | full, in the container that serves the dashboard      |
+| [Hardened setup](./installation/hardened) | everything          | full, but only in a separate container without a port |
+| [Volume mounts](#volume-mounts)           | limited (see below) | read-only, only the mounted folders                   |
+
+### Hardened setup [#hardened-setup]
+
+Splits dash. into two containers: an agent that reads the host and has no port, and an unprivileged web server
+on a read-only file system. See [Hardened Setup](./installation/hardened).
+
+### Volume mounts [#volume-mounts]
+
+Without a privileged container, dash. reads the host through volumes mounted to `/mnt/host`.
+
+**Simplest:** mount the whole root of the host with `-v /:/mnt/host:ro`.
+
+**Only what is needed:**
+
+| Volume                                                  | Needed for                 |
+| ------------------------------------------------------- | -------------------------- |
+| `/etc/os-release:/mnt/host/etc/os-release:ro`           | the OS version of the host |
+| `/sys:/mnt/host/sys:ro`                                 | the network usage          |
+| `/mnt:/mnt/host/mnt:ro` and `/media:/mnt/host/media:ro` | the usage of the drives    |
+
+**Limits:**
+
+- **Network:** the default network interface cannot be detected. Set it with
+  [`network.use_interface`](./configuration/network#networkuse_interface) (also with the `-v /:/mnt/host:ro`
+  mount). Using `--net=host` instead works too, but is not recommended, because it bypasses Docker's networking.
+- **Other mount paths:** `/mnt` and `/media` are only the most common ones. Run `df` on the host to list yours,
+  and add each as `/xxx:/mnt/host/xxx:ro`. The storage report in the log on startup shows which of them dash.
+  can see, with the paths to use in [`mounts`](./configuration/storage#storagedevicesmounts)
+  (e.g. `/mnt/host/mnt/data`).
+- **Drives without usage:** a drive can show no usage if its file system is also mounted as a volume into the
+  container (see [below](#a-drive-shows-no-storage-usage---what-should-i-do)).
+
+## How can I make the percentage labels in the top left corner stay? [#how-can-i-make-the-percentage-labels-in-the-top-left-corner-stay]
+
+In earlier versions, the top-left percentage labels were on by default, but due to UX decisions, they are now
+only enabled on mobile devices. If you want to bring back the old behavior, there is the flag
+[`general.always_show_percentages`](./configuration/basic#generalalways_show_percentages) for that.
+
+## The network information can not be read correctly - what should I do? [#the-network-information-can-not-be-read-correctly---what-should-i-do]
+
+First of all, if you are running docker, make sure that you are passing the `--privileged` and `--pid host`
+flags (in the [hardened setup](./installation/hardened), to the agent container). If you have done so, and it still does not work, please do the following:
+
+> Check your logs for a message like `Using network interface "xxxxx"`.
+
+**Is this the correct network interface?** If not, please find out your default interface, and pass the name
+manually, using the [`network.use_interface`](./configuration/network#networkuse_interface) option.
+
+If it **is** the correct network interface, please open a GitHub issue with the relevant log outputs and information.
+
+**Is there no message like this?** If so, please check your log for any errors and open a new issue on GitHub with
+that information.
+
+## A drive shows no storage usage - what should I do? [#a-drive-shows-no-storage-usage---what-should-i-do]
+
+In Docker, dash. reads the mounts of the host's init process and the `lsblk` command of the host, by entering the host's mount
+namespace. This needs the container (in the [hardened setup](./installation/hardened), the agent container) to
+run as root (the default), privileged and with `--pid host`. You can see
+that it works by a log message like `Reading storage info through the host's mount namespace`.
+
+If that is not possible, for example because you set a `user` for the container, dash. can only read the drives
+through the `-v /:/mnt/host:ro` bind mount (see [above](#volume-mounts)), and
+logs a warning starting with `Reading storage info through /mnt/host`. In that case, a drive can show no usage if
+its file system is also mounted as a volume into the container (e.g. when your `./config` folder is on that
+drive). To fix it, run the container as root, or keep the folders you mount into the container on a different
+drive. Alternatively, add the path of that volume in the container (e.g. `/app/config`) to the
+[`mounts`](./configuration/storage#storagedevicesmounts) of the drive, together with its other mounts, so that it
+is counted.
+
+If the drive still shows no usage, set its [`storage.devices[].mounts`](./configuration/storage#storagedevicesmounts)
+to the mount points that should count towards it. Use the paths exactly as they are listed in the storage report in
+the log on startup. Open a GitHub issue with the relevant log outputs if that does not help.
+
+## Answer not found? [#answer-not-found]
+
+If you think there is no answer for your question and it is actually a bug, or a missing feature,
+please create a [new Issue on GitHub](https://github.com/MauriceNino/dashdot/issues).
+
+If you need further help, please [join our Discord](https://discord.gg/3teHFBNQ9W) - we are happy to answer any questions.
+
+<br />
+<iframe
+  src='https://discord.com/widget?id=986251291577688064&theme=dark'
+  width='400'
+  height='300'
+  allowtransparency='true'
+  frameBorder='0'
+  sandbox='allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts'
+></iframe>
+
+# Documentation
+
+## What is Dash.? [#what-is-dash]
+
+At its core, Dashdot is a monitoring tool that gathers system information and presents
+it through a beautiful, reactive web interface.
+Whether you are running a small Raspberry Pi homelab or a beefy dedicated root server,
+Dashdot gives you an instant overview of:
+
+* **CPU:** Usage, model, and core-specific performance.
+* **Memory:** Real-time RAM utilization.
+* **Storage:** Disk space across all mounted drives.
+* **Network:** Up/Down speeds and total data transferred.
+* **GPU:** Support for monitoring modern graphics cards (only NVIDIA via Docker).
+
+## Configuration [#configuration]
+
+Dashdot is designed to be highly plug-and-play, but it offers extensive customization via a **YAML config file**
+or an **environment variable**. These allow you to tweak the behavior and appearance without
+touching the source code.
+
+You can find more details on how to set these options in our [Configuration Section](docs/configuration).
+
+## Useful Links [#useful-links]
+
+Need more info or want to see it in action? Check out these resources:
+
+* **[Live Demo](https://dash.mauz.dev/)** - See a real-world instance of Dashdot running.
+* **[Frequently Asked Questions](docs/faq)** - Common troubleshooting steps and "how-to" guides.
+* **[GitHub Repository](https://github.com/MauriceNino/dashdot)** - View the source code, report bugs, or contribute.
+
+## Get in Touch [#get-in-touch]
+
+Have questions that aren't answered in the docs? Join our community!
+
+* **[Discord Server](https://discord.gg/S7YmU3B)** - Join our Discord for support, to share your setup,
+or to discuss new features with the developers and other users.
+
+<br />
+<iframe
+  src='https://discord.com/widget?id=986251291577688064&theme=dark'
+  width='400'
+  height='300'
+  allowtransparency='true'
+  frameBorder='0'
+  sandbox='allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts'
+></iframe>
 
 # Docker-Compose
 
-
-
 ```yaml
-version: '3.5'
-
 services:
   dash:
     image: mauricenino/dashdot:latest
     restart: unless-stopped
     privileged: true
+    pid: host
     ports:
       - '80:3001'
     volumes:
-      - /:/mnt/host:ro
       - ./config:/app/config
 ```
 
-Configuration [#configuration]
+<Callout title="Privileged container" type="info">
+The container needs `privileged: true` and `pid: host` to read all data of the host. To keep the web server
+unprivileged, see the [hardened setup](./hardened).
+</Callout>
+
+## Configuration [#configuration]
 
 On the first startup, dash. creates the config file `/app/config/dashdot.yaml` with all available options
 and their default values. With the `./config:/app/config` volume above, you can find and edit it at
@@ -1285,18 +1253,17 @@ services:
 
 See [Configuration](../configuration) for all ways to configure dash.
 
-GPU Support [#gpu-support]
+## GPU Support [#gpu-support]
 
 GPU support is available with another image tag and a slightly different config.
 
 ```yaml
-version: '3.5'
-
 services:
   dash:
     image: mauricenino/dashdot:nvidia
     restart: unless-stopped
     privileged: true
+    pid: host
     deploy:
       resources:
         reservations:
@@ -1306,7 +1273,6 @@ services:
     ports:
       - '80:3001'
     volumes:
-      - /:/mnt/host:ro
       - ./config:/app/config
     environment:
       DASHDOT_CONFIG: |
@@ -1315,21 +1281,23 @@ services:
             gpu: true
 ```
 
-
 # Docker
-
-
 
 ```bash
 docker container run -it \
   -p 80:3001 \
-  -v /:/mnt/host:ro \
   -v ./config:/app/config \
   --privileged \
+  --pid host \
   mauricenino/dashdot
 ```
 
-Configuration [#configuration]
+<Callout title="Privileged container" type="info">
+The container needs `--privileged` and `--pid host` to read all data of the host. To keep the web server
+unprivileged, see the [hardened setup](./hardened).
+</Callout>
+
+## Configuration [#configuration]
 
 On the first startup, dash. creates the config file `/app/config/dashdot.yaml` with all available options
 and their default values. Mount the `/app/config` folder (see `-v ./config:/app/config` above)
@@ -1347,188 +1315,298 @@ docker container run -it \
 
 See [Configuration](../configuration) for all ways to configure dash.
 
-GPU Support [#gpu-support]
+## GPU Support [#gpu-support]
 
 GPU support is available with another image tag and a slightly different command.
 
 ```bash
 docker container run -it \
   -p 80:3001 \
-  -v /:/mnt/host:ro \
   -v ./config:/app/config \
   --privileged \
+  --pid host \
   --gpus all \
   --env DASHDOT_CONFIG="{general: {widgets: {gpu: true}}}" \
   mauricenino/dashdot:nvidia
 ```
 
-
 # From Source
 
+<d>
+<e>
+## Prerequisites [#prerequisites]
 
+To run this repository from source, you need to have the following installed:
 
-import { Step, Steps } from 'fumadocs-ui/components/steps';
+- [node.js](https://nodejs.org/) (recommended version 20.x)
+- [yarn](https://yarnpkg.com/)
+- [git](https://git-scm.com/)
+- [speedtest](https://www.speedtest.net/apps/cli) (recommended)
+  - or alternatively: [speedtest-cli](https://github.com/sivel/speedtest-cli)
+  - or alternatively: [use local file](../configuration/network#networkspeed_testfrom_path)
+</e>
 
-<Steps>
-  <Step>
-    Prerequisites [#prerequisites]
+<e>
+## Setup [#setup]
 
-    To run this repository from source, you need to have the following installed:
+After that, download and build the project (might take a few minutes)
 
-    * [node.js](https://nodejs.org/) (recommended version 20.x)
-    * [yarn](https://yarnpkg.com/)
-    * [git](https://git-scm.com/)
-    * [speedtest](https://www.speedtest.net/apps/cli) (recommended)
-      * or alternatively: [speedtest-cli](https://github.com/sivel/speedtest-cli)
-      * or alternatively: [use local file](../configuration/network#networkspeed_testfrom_path)
-  </Step>
+<Tabs items={["Linux","Windows (Cmd)"]} groupId="os">
+<Tab value="Linux">
+```bash
+git clone https://github.com/MauriceNino/dashdot \
+  && cd dashdot \
+  && yarn \
+  && yarn build:prod
+```
+</Tab>
 
-  <Step>
-    Setup [#setup]
+<Tab value="Windows (Cmd)">
+```bash
+git clone https://github.com/MauriceNino/dashdot ^
+  && cd dashdot ^
+  && yarn ^
+  && yarn build:prod
+```
+</Tab>
+</Tabs>
+</e>
 
-    After that, download and build the project (might take a few minutes)
+<e>
+## Start [#start]
 
-    <Tabs items={['Linux', 'Windows (Cmd)']} groupId="os">
-      <Tab value="Linux">
-        ```bash
-        git clone https://github.com/MauriceNino/dashdot \
-          && cd dashdot \
-          && yarn \
-          && yarn build:prod
-        ```
-      </Tab>
+When done, you can run the dashboard by executing:
 
-      <Tab value="Windows (Cmd)">
-        ```bash
-        git clone https://github.com/MauriceNino/dashdot ^
-          && cd dashdot ^
-          && yarn ^
-          && yarn build:prod
-        ```
-      </Tab>
-    </Tabs>
-  </Step>
+<Tabs items={["Linux","Windows (Cmd)"]} groupId="os">
+<Tab value="Linux">
+```bash
+sudo -E yarn start
+```
+</Tab>
 
-  <Step>
-    Start [#start]
+<Tab value="Windows (Cmd)">
+For the most accurate results, it is recommended to start the Cmd as an Admin.
 
-    When done, you can run the dashboard by executing:
+```bash
+yarn start
+```
+</Tab>
+</Tabs>
 
-    <Tabs items={['Linux', 'Windows (Cmd)']} groupId="os">
-      <Tab value="Linux">
-        ```bash
-        sudo -E yarn start
-        ```
-      </Tab>
+<Callout title="Note" type="info">
+In case you get a speedtest related error, you might have to accept the license
+before being able to start your dashboard.
 
-      <Tab value="Windows (Cmd)">
-        For the most accurate results, it is recommended to start the Cmd as an Admin.
+For this, run the following in your terminal:
 
-        ```bash
-        yarn start
-        ```
-      </Tab>
-    </Tabs>
+```bash
+speedtest --accept-license
+```
+</Callout>
+</e>
 
-    <Callout title="Note" type="info">
-      In case you get a speedtest related error, you might have to accept the license
-      before being able to start your dashboard.
+<e>
+## Configuration [#configuration]
 
-      For this, run the following in your terminal:
+On the first startup, dash. creates the config file `apps/server/config/dashdot.yaml` with all available
+options and their default values. Edit it and restart dash. to apply your changes.
 
-      ```bash
-      speedtest --accept-license
-      ```
-    </Callout>
-  </Step>
+Alternatively, config options can be passed as YAML in the `DASHDOT_CONFIG` environment variable, which
+takes precedence over the config file (it is only applied, not written to the file).
 
-  <Step>
-    Configuration [#configuration]
+<Tabs items={["Linux","Windows (Cmd)"]} groupId="os">
+<Tab value="Linux">
+```bash
+export DASHDOT_CONFIG="{server: {port: 8080}}" \
+  && sudo -E yarn start
+```
+</Tab>
 
-    On the first startup, dash. creates the config file `apps/server/config/dashdot.yaml` with all available
-    options and their default values. Edit it and restart dash. to apply your changes.
+<Tab value="Windows (Cmd)">
+```bash
+set DASHDOT_CONFIG={server: {port: 8080}} ^
+  && yarn start
+```
+</Tab>
+</Tabs>
 
-    Alternatively, config options can be passed as YAML in the `DASHDOT_CONFIG` environment variable, which
-    takes precedence over the config file (it is only applied, not written to the file).
+See [Configuration](../configuration) for all ways to configure dash.
+</e>
 
-    <Tabs items={['Linux', 'Windows (Cmd)']} groupId="os">
-      <Tab value="Linux">
-        ```bash
-        export DASHDOT_CONFIG="{server: {port: 8080}}" \
-          && sudo -E yarn start
-        ```
-      </Tab>
+<e>
+## Update [#update]
 
-      <Tab value="Windows (Cmd)">
-        ```bash
-        set DASHDOT_CONFIG={server: {port: 8080}} ^
-          && yarn start
-        ```
-      </Tab>
-    </Tabs>
+You can update your Dash. instance, by stopping your instance, then
+running the following commands and in the end, restart your instance.
 
-    See [Configuration](../configuration) for all ways to configure dash.
-  </Step>
+<Tabs items={["Linux","Windows (Cmd)"]} groupId="os">
+<Tab value="Linux">
+```bash
+git pull --rebase \
+  && yarn \
+  && yarn build:prod
+```
+</Tab>
 
-  <Step>
-    Update [#update]
+<Tab value="Windows (Cmd)">
+```bash
+git pull --rebase ^
+  && yarn ^
+  && yarn build:prod
+```
+</Tab>
+</Tabs>
+</e>
+</d>
 
-    You can update your Dash. instance, by stopping your instance, then
-    running the following commands and in the end, restart your instance.
+# Hardened Setup
 
-    <Tabs items={['Linux', 'Windows (Cmd)']} groupId="os">
-      <Tab value="Linux">
-        ```bash
-        git pull --rebase \
-          && yarn \
-          && yarn build:prod
-        ```
-      </Tab>
+In the default setup, a single container reads the data of the host and serves the dashboard. To read
+everything, it needs `privileged: true` and `pid: host`, so a security issue in the web server (or one of
+its dependencies) would give an attacker full access to the host.
 
-      <Tab value="Windows (Cmd)">
-        ```bash
-        git pull --rebase ^
-          && yarn ^
-          && yarn build:prod
-        ```
-      </Tab>
-    </Tabs>
-  </Step>
-</Steps>
+The hardened setup splits dash. into two containers from the same image:
 
+- The **agent** collects the data with full access to the host. It has no port and streams its data
+  over a Unix socket. It does not accept any input: a client that sends anything is disconnected.
+- The **web server** runs as an unprivileged user on a read-only file system, without any capabilities.
+  It collects nothing itself and only passes the data of the agent on to the dashboard and the
+  [API](../integration/api).
+
+If the web server is compromised, the attacker can only read what the dashboard shows anyway.
+
+```yaml
+services:
+  agent:
+    image: mauricenino/dashdot:latest
+    restart: unless-stopped
+    privileged: true
+    pid: host
+    environment:
+      DASHDOT_ROLE: agent
+    volumes:
+      - ./config:/app/config
+      - dashdot-run:/run/dashdot
+
+  web:
+    image: mauricenino/dashdot:latest
+    restart: unless-stopped
+    # Any unprivileged user works
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      DASHDOT_ROLE: web
+    ports:
+      - '80:3001'
+    volumes:
+      - dashdot-run:/run/dashdot:ro
+
+volumes:
+  dashdot-run:
+```
+
+`DASHDOT_ROLE` sets what a container runs: `agent`, `web`, or `single` (the default, which collects and
+serves the data in one container). Both roles are part of the same image.
+
+For GPU support, use the `nvidia` image and the GPU settings from [Docker-Compose](./docker-compose#gpu-support)
+for the agent. The web server can use either image.
+
+## Configuration [#configuration]
+
+The agent's config is used for everything, except the `server` section, which the web server takes
+from its own config. Configure the agent as described in [Docker-Compose](./docker-compose#configuration)
+(the config file is created in `./config` above), and set the `server` options of the web server in its
+`DASHDOT_CONFIG` environment variable, for example:
+
+```yaml
+services:
+  web:
+    environment:
+      DASHDOT_ROLE: web
+      DASHDOT_CONFIG: |
+        server:
+          routing_path: /dashdot
+    # ...
+```
+
+The web server does not write a config file, and only uses the `server` section of its config.
+
+The agent and the web server connect through the socket `/run/dashdot/agent.sock`. Any user may connect
+to it (mode `0666`), so the web server can run as any user. Who can reach it is decided by who can reach
+its path, in Docker the containers that mount the `dashdot-run` volume.
+
+Use the same version of dash. for both containers. The web server reconnects automatically when the
+agent restarts. Until then, the dashboard shows that it waits for the agent, and the API returns status `503`.
+
+## Background collection [#background-collection]
+
+The agent collects the data all the time, as the web server is always connected to it. Disabling
+[`server.enable_background_stats_collection`](../configuration/basic) in the agent's config only stops
+the collection while no web server is connected. The agent never accepts any input from the web server,
+so it cannot know whether the dashboard is open.
+
+## Troubleshooting [#troubleshooting]
+
+Run the CLI in the **agent** container. It checks the container's access to the host and shows the
+raw data, as seen by the agent:
+
+```sh
+docker compose exec agent cli info
+docker compose exec agent cli raw-data
+```
+
+In the web server container, `cli info` shows whether the web server can reach the agent's socket.
+Missing access to the host is expected there.
+
+## Resource usage [#resource-usage]
+
+The agent does the same work as the single container, so the CPU usage stays the same. The second
+process adds about 75 MiB of RAM, mostly the base memory of Node.js.
+
+| Setup              | Process    | CPU (idle) | CPU (dashboard open) | RAM (idle) | RAM (dashboard open) |
+| ------------------ | ---------- | ---------- | -------------------- | ---------- | -------------------- |
+| Single container   | dash.      | 0.13 %     | 0.13 %               | 93.5 MiB   | 97.9 MiB             |
+| Hardened           | agent      | 0.15 %     | 0.15 %               | 82.7 MiB   | 85.8 MiB             |
+| Hardened           | web server | 0.02 %     | 0.02 %               | 84.6 MiB   | 85.1 MiB             |
+| Hardened           | **total**  | 0.17 %     | 0.17 %               | 167.3 MiB  | 170.9 MiB            |
+
+Measured on an AMD Ryzen 7 9800X3D (8 cores, 16 threads) with Node.js 26, without Docker and with the
+default config, except the network widget (no speed tests). CPU is the share of a single core, averaged
+over 60 seconds, including the commands dash. runs to read the data. RAM is the average resident memory.
+The difference in CPU between the setups is within the measuring accuracy. Expect higher CPU usage on
+slower hardware and with more widgets or drives, in both setups alike.
+
+## Without Docker [#without-docker]
+
+The same works with two processes on the host. Build dash. as described in [From Source](./from-source),
+then start the agent as root, and the web server as an unprivileged user:
+
+```bash
+DASHDOT_ROLE=agent sudo -E yarn start
+DASHDOT_ROLE=web yarn start
+```
+
+Both use the config in `apps/server/config`. The agent creates its socket in `/run/dashdot`. To use another
+path, e.g. when `/run/dashdot` cannot be created, set `DASHDOT_AGENT_SOCKET` to the same path on both. To
+try it out, `yarn start:hardened` runs both as the current user, with the socket in `tmp/agent.sock`.
 
 # Helm Chart
 
-
-
-Installation using Helm [#installation-using-helm]
+## Installation using Helm [#installation-using-helm]
 
 Helm is a package manager for Kubernetes, easing deployment of applications like Dashdot. The Helm chart for Dashdot simplifies its deployment on any supported platform by Kubernetes, enabling efficient scaling and management.
 
-Prerequisites [#prerequisites]
+### Prerequisites [#prerequisites]
 
-* [Helm](https://helm.sh/docs/intro/install/)
+- [Helm](https://helm.sh/docs/intro/install/)
 
-Installation [#installation]
+### Installation [#installation]
 
 To install Dashdot using Helm chart, please follow this steps.
 
-{/* <Tabs>
-  <TabItem value="orange" label="OCI (Recommended)" default>
-
-    helm install dashdot oci://ghcr.io/oben01/charts/dashdot
-
-  </TabItem>
-  <TabItem value="apple" label="Traditional">
-
-    helm repo add oben01 https://oben01.github.io/charts/
-    helm repo update
-    helm install dashdot oben01/dashdot
-
-  </TabItem>
-</Tabs> */}
-
-Example using override values: [#example-using-override-values]
+#### Example using override values: [#example-using-override-values]
 
 ```bash
 helm upgrade --install dashdot oci://ghcr.io/oben01/charts/dashdot --namespace dashdot --create-namespace -f override.yaml
@@ -1552,9 +1630,9 @@ ingress:
       secretName: homelab-dev-tls
 ```
 
-All available values are listed on the [artifacthub](https://artifacthub.io/packages/helm/oben01/dashdot?modal=values). If you find any issue please open an issue on [github](https://github.com/oben01/charts/issues/new?assignees=oben01\&labels=bug\&template=bug_report.yaml\&name=dashdot)
+All available values are listed on the [artifacthub](https://artifacthub.io/packages/helm/oben01/dashdot?modal=values). If you find any issue please open an issue on [github](https://github.com/oben01/charts/issues/new?assignees=oben01&labels=bug&template=bug_report.yaml&name=dashdot)
 
-Uninstalling the Chart [#uninstalling-the-chart]
+## Uninstalling the Chart [#uninstalling-the-chart]
 
 To uninstall the `Dashdot` deployment
 
@@ -1564,48 +1642,44 @@ helm uninstall dashdot
 
 The command removes all the Kubernetes components associated with the chart including persistent volumes and deletes the release.
 
-
 # Installation
 
-
-
 <Cards>
-  <Card href="installation/docker" title="Docker Installation">
-    The recommended way to run Dash. is using Docker. Follow this guide for a quick and easy setup.
-  </Card>
+<Card href="installation/docker" title="Docker Installation">
+The recommended way to run Dash. is using Docker. Follow this guide for a quick and easy setup.
+</Card>
 
-  <Card href="installation/docker-compose" title="Docker Compose Installation">
-    Use Docker Compose to manage your Dash. instance along with other services in your homelab.
-  </Card>
+<Card href="installation/docker-compose" title="Docker Compose Installation">
+Use Docker Compose to manage your Dash. instance along with other services in your homelab.
+</Card>
 
-  <Card href="installation/from-source" title="From Source Installation">
-    Install Dash. from source code for advanced users who want to build and run it manually.
-  </Card>
+<Card href="installation/hardened" title="Hardened Setup">
+Run the data collection and the web server in separate containers, so the web server needs no privileges.
+</Card>
 
-  <Card href="installation/helm" title="Helm Chart Installation">
-    Deploy Dash. on Kubernetes using our Helm chart for easy management and scalability.
-  </Card>
+<Card href="installation/from-source" title="From Source Installation">
+Install Dash. from source code for advanced users who want to build and run it manually.
+</Card>
+
+<Card href="installation/helm" title="Helm Chart Installation">
+Deploy Dash. on Kubernetes using our Helm chart for easy management and scalability.
+</Card>
 </Cards>
-
 
 # API Endpoints
 
-
-
-import { ApiPreview } from '@/components/api-preview';
-
-Basic [#basic]
+## Basic [#basic]
 
 There are two endpoints which can be used to retrieve data about the running dash. instance:
 
-/info [#info]
+### `/info` [#info]
 
 Gives information about the static data of the running instance.
 Mostly needed to read the speed-test result at `network.speedDown` and `network.speedUp`.
 
-* Example: `https://<YOUR_SERVER_URL>/info`
+- Example: `https://<YOUR_SERVER_URL>/info`
 
-/config [#config]
+### `/config` [#config]
 
 Gives information about the configurations of the runnning instance.
 Mostly needed to read the enabled widgets at `config.general.widgets` (an ordered map of widget names to
@@ -1613,55 +1687,70 @@ Mostly needed to read the enabled widgets at `config.general.widgets` (an ordere
 
 The config uses the same structure as the [config file](../configuration).
 
-* Example: `https://<YOUR_SERVER_URL>/config`
+- Example: `https://<YOUR_SERVER_URL>/config`
 
-/load [#load]
+### `/load` [#load]
 
 Has multiple sub-routes, each returning the current load of the given type.
 
-* `/load/cpu`
-* `/load/storage`
-* `/load/ram`
-* `/load/network`
-* `/load/gpu`
+- `/load/cpu`
+- `/load/storage`
+- `/load/ram`
+- `/load/network`
+- `/load/gpu`
 
 <br />
 
-* Example: `https://<YOUR_SERVER_URL>/load/cpu`
+- Example: `https://<YOUR_SERVER_URL>/load/cpu`
 
-URL Preview [#url-preview]
+## Startup [#startup]
+
+For the first seconds after dash. started, while it reads the hardware of the host, all endpoints return
+status `503` with `{"error": "The data is not available yet"}`. Retry later.
+
+## Hardened setup [#hardened-setup]
+
+In the [hardened setup](../installation/hardened), the web server passes on the data of the agent:
+
+- All endpoints return status `503` with `{"error": "The dash. agent is not connected"}` while the web
+  server is not connected to the agent (e.g. while the agent restarts). Retry later.
+- `/load/*` returns an empty response until the agent has sent the first value of that type.
+- The `server` section in `/config` is the one of the web server, everything else comes from the agent.
+
+## URL Preview [#url-preview]
 
 <ApiPreview />
 
-
 # Integrations
 
-
-
-Manual Embedding [#manual-embedding]
+## Manual Embedding [#manual-embedding]
 
 You can embed Dash. into any webpage by using either the api or the iframe widget.
 This allows you to integrate Dash. into your custom homelab dashboard.
 
 <Cards>
-  <Card href="integration/api" title="API Integration">
-    Use the API to fetch data and display it in your custom dashboard.
-  </Card>
+<Card href="integration/api" title="API Integration">
+Use the API to fetch data and display it in your custom dashboard.
+</Card>
 
-  <Card href="integration/widgets" title="Widget Integration">
-    Use the iframe widget to embed Dash. into any webpage.
-  </Card>
+<Card href="integration/widgets" title="Widget Integration">
+Use the iframe widget to embed Dash. into any webpage.
+</Card>
 </Cards>
 
 Alternatively, you can also use one of the pre-built integrations for popular dashboard tools like Heimdall and Homarr.
 
-Homarr [#homarr]
+## Homarr [#homarr]
 
-Preview [#preview]
+### Preview [#preview]
 
-<img src="/img/homarr_integration.png" alt="Homarr screenshot with dash. integration" style={{ maxHeight: '350px' }} />
+<img
+  src='/img/homarr_integration.png'
+  alt='Homarr screenshot with dash. integration'
+  style={{ maxHeight: '350px' }}
+/>
 
-Setup [#setup]
+### Setup [#setup]
 
 Website: [https://homarr.dev](https://homarr.dev)
 
@@ -1672,13 +1761,17 @@ Website: [https://homarr.dev](https://homarr.dev)
 5. Click the three dots and edit the `Dash. URL` field to your Dash. instance.
 6. Click save and exit the edit mode
 
-Heimdall [#heimdall]
+## Heimdall [#heimdall]
 
-Preview [#preview-1]
+### Preview [#preview-1]
 
-<img src="/img/heimdall_integration.png" alt="Heimdall screenshot with dash. integration" style={{ maxHeight: '350px' }} />
+<img
+  src='/img/heimdall_integration.png'
+  alt='Heimdall screenshot with dash. integration'
+  style={{ maxHeight: '350px' }}
+/>
 
-Setup [#setup-1]
+### Setup [#setup-1]
 
 Website: [https://heimdall.site](https://heimdall.site)
 
@@ -1687,14 +1780,9 @@ Website: [https://heimdall.site](https://heimdall.site)
 3. Click on "Application Type" and select `Dashdot`
 4. Optionally: Change the title to "Dash."
 
-
 # Widgets
 
-
-
-import { WidgetPreview } from '@/components/widget-preview';
-
-Manual [#manual]
+## Manual [#manual]
 
 You can implement your running dash. instance on your websites and personal dashboards, via iframes that
 can be configured using query parameters.
@@ -1708,80 +1796,80 @@ can be configured using query parameters.
 ></iframe>
 ```
 
-Parameters [#parameters]
+## Parameters [#parameters]
 
-graph [#graph]
+### `graph` [#graph]
 
 Select the specific graph that you want to show.
 
-* type: `string` (`cpu`, `storage`, `ram`, `network`, `gpu`)
-* required: `true`
+- type: `string` (`cpu`, `storage`, `ram`, `network`, `gpu`)
+- required: `true`
 
-multiView [#multiview]
+### `multiView` [#multiview]
 
 For the `cpu` and `storage` widgets, there are multi-device views.
 These can be shown, by passing this parameter.
 
-* type: `boolean`
+- type: `boolean`
 
-filter [#filter]
+### `filter` [#filter]
 
 For views with multiple graphs, filter the view to just a single graph.
 
-* type (when `graph=network`): `string` (`up`, `down`)
-* type (when `graph=gpu`): `string` (`load`, `memory`)
+- type (when `graph=network`): `string` (`up`, `down`)
+- type (when `graph=gpu`): `string` (`load`, `memory`)
 
-showPercentage [#showpercentage]
+### `showPercentage` [#showpercentage]
 
 Show a label with the current percentage of the graph.
 
-* type: `boolean`
+- type: `boolean`
 
-theme [#theme]
+### `theme` [#theme]
 
 To override the theme of the graph. If this is not passed, the default theme of the users browser is used.
 
-* type: `string` (`dark`, `light`)
+- type: `string` (`dark`, `light`)
 
-color [#color]
+### `color` [#color]
 
 To override the color of the graph, passed as a hex string. If this is not passed, the default color of the widget is used.
-The color needs to be passed *without* the trailing `#`.
+The color needs to be passed _without_ the trailing `#`.
 
-* type: `string`
+- type: `string`
 
-surface [#surface]
+### `surface` [#surface]
 
 To override the background color, passed as a hex string. If this is not passed, the default color of the theme is used.
-The color needs to be passed *without* the trailing `#`.
+The color needs to be passed _without_ the trailing `#`.
 
-* type: `string`
+- type: `string`
 
-innerRadius [#innerradius]
+### `innerRadius` [#innerradius]
 
 This changes the `border-radius` on the graphs. This is mainly needed to add `border-radius` on views with multiple graphs,
 like the network graph. If you want to add a bigger `border-radius` to the whole container, just add it to the iframe's styles.
 
-* type: `string`
+- type: `string`
 
-gap [#gap]
+### `gap` [#gap]
 
 This changes the `gap` between the graphs. This is mainly needed on views with multiple graphs, like the network graph.
 
-* type: `string`
+- type: `string`
 
-textSize [#textsize]
+### `textSize` [#textsize]
 
 This changes the `font-size` of the texts (e.g. percentage) in your graph.
 
-* type: `string`
+- type: `string`
 
-textOffset [#textoffset]
+### `textOffset` [#textoffset]
 
 This changes the `margin` of the texts (e.g. percentage) in your graph.
 
-* type: `string`
+- type: `string`
 
-Widget Creator [#widget-creator]
+## Widget Creator [#widget-creator]
 
 <WidgetPreview />

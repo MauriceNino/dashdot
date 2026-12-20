@@ -1,9 +1,5 @@
 # Configuration
 
-
-
-import { CpuIcon, SettingsIcon, HardDriveIcon, ServerIcon, MemoryStickIcon, NetworkIcon, GpuIcon } from 'lucide-react';
-
 dash. can be configured using a YAML config file and the `DASHDOT_CONFIG` environment variable.
 If an option is set in multiple places, the following order applies (later ones take precedence):
 
@@ -11,7 +7,7 @@ If an option is set in multiple places, the following order applies (later ones 
 2. Config file
 3. The `DASHDOT_CONFIG` environment variable
 
-Config file [#config-file]
+## Config file [#config-file]
 
 On the first startup, dash. creates a config file at `./config/dashdot.yaml` (relative to the working directory,
 so `/app/config/dashdot.yaml` in Docker), which contains all available options with their default values.
@@ -52,34 +48,34 @@ To use a different location, set the `DASHDOT_CONFIG_FILE` environment variable 
 `DASHDOT_CONFIG_FILE=/path/to/dashdot.yaml`). Relative paths are resolved from the working directory.
 
 <Callout title="Editor support" type="info">
-  A [JSON schema](/config.schema.json) is available for the config file. Editors that use the YAML language
-  server (e.g. VS Code with the YAML extension) pick it up automatically from the comment at the top of the
-  generated file, and show the description of each option on hover, autocompletion and validation.
+A [JSON schema](/config.schema.json) is available for the config file. Editors that use the YAML language
+server (e.g. VS Code with the YAML extension) pick it up automatically from the comment at the top of the
+generated file, and show the description of each option on hover, autocompletion and validation.
 </Callout>
 
-Environment variable [#environment-variable]
+## Environment variable [#environment-variable]
 
 You can also pass (parts of) the config as YAML in the `DASHDOT_CONFIG` environment variable. On every startup,
 it is merged on top of the config file, so it takes precedence over the values in the file. It is only applied
 in memory and never written to the config file, so removing a value from the variable restores the value of
 the file:
 
-* maps are merged, so you only need to set the options you want to change
-* device lists (e.g. [`storage.devices`](./configuration/storage#storagedevices)) are merged by `id`, so you only
+- maps are merged, so you only need to set the options you want to change
+- device lists (e.g. [`storage.devices`](./configuration/storage#storagedevices)) are merged by `id`, so you only
   need to list the devices you want to change. Entries with a new `id` are added at the end, and `devices: null`
   clears the list
-* item toggles (e.g. [`general.widgets`](./configuration/basic#generalwidgets)) are merged too, so `{gpu: true}`
+- item toggles (e.g. [`general.widgets`](./configuration/basic#generalwidgets)) are merged too, so `{gpu: true}`
   only enables the GPU widget. To change the order, list all items
-* all other values replace the value from the config file
+- all other values replace the value from the config file
 
 <Callout title="Invalid configuration" type="warn">
-  If the config file or `DASHDOT_CONFIG` cannot be parsed, or contains an invalid value or an unknown option,
-  dash. does not start and logs all errors instead.
+If the config file or `DASHDOT_CONFIG` cannot be parsed, or contains an invalid value or an unknown option,
+dash. does not start and logs all errors instead.
 </Callout>
 
 <Callout title="Note" type="info">
-  If the config file is not writable (e.g. a read-only mount), dash. still starts, but logs a warning listing the
-  changes to the file (e.g. missing options or detected devices) that could not be saved.
+If the config file is not writable (e.g. a read-only mount), dash. still starts, but logs a warning listing the
+changes to the file (e.g. missing options or detected devices) that could not be saved.
 </Callout>
 
 ```yaml title="docker-compose.yml"
@@ -103,34 +99,34 @@ services:
 Where multi-line values are inconvenient (e.g. `docker run`), use the single-line YAML syntax:
 `DASHDOT_CONFIG='{cpu: {temps: {enabled: true}}, general: {use_imperial: true}}'`.
 
-Options [#options]
+## Options [#options]
 
 <Cards>
-  <Card href="configuration/basic" icon={<SettingsIcon />} title="Basic Configuration">
-    Configure the shown widgets, the page title, units, the port, sub-path routing, and more.
-  </Card>
+<Card href="configuration/basic" title="Basic Configuration">
+Configure the shown widgets, the page title, units, the port, sub-path routing, and more.
+</Card>
 
-  <Card href="configuration/server" icon={<ServerIcon />} title="Server Configuration">
-    Choose the shown labels, show a custom host, override the OS information, and more.
-  </Card>
+<Card href="configuration/server" title="Server Configuration">
+Choose the shown labels, show a custom host, override the OS information, and more.
+</Card>
 
-  <Card href="configuration/cpu" icon={<CpuIcon />} title="CPU Configuration">
-    Enable CPU temperature monitoring, set the core view, override the CPU information, and more.
-  </Card>
+<Card href="configuration/cpu" title="CPU Configuration">
+Enable CPU temperature monitoring, set the core view, override the CPU information, and more.
+</Card>
 
-  <Card href="configuration/storage" icon={<HardDriveIcon />} title="Storage Configuration">
-    Configure the shown drives, RAIDs, virtual drives, mounts, and more.
-  </Card>
+<Card href="configuration/storage" title="Storage Configuration">
+Configure the shown drives, RAIDs, virtual drives, mounts, and more.
+</Card>
 
-  <Card href="configuration/ram" icon={<MemoryStickIcon />} title="Memory Configuration">
-    Choose the shown labels, the graph, override the memory information, and more.
-  </Card>
+<Card href="configuration/ram" title="Memory Configuration">
+Choose the shown labels, the graph, override the memory information, and more.
+</Card>
 
-  <Card href="configuration/network" icon={<NetworkIcon />} title="Network Configuration">
-    Configure default network interface, speedtest settings, units, and more.
-  </Card>
+<Card href="configuration/network" title="Network Configuration">
+Configure default network interface, speedtest settings, units, and more.
+</Card>
 
-  <Card href="configuration/gpu" icon={<GpuIcon />} title="GPU Configuration">
-    Configure the shown GPUs, override their information, and more.
-  </Card>
+<Card href="configuration/gpu" title="GPU Configuration">
+Configure the shown GPUs, override their information, and more.
+</Card>
 </Cards>

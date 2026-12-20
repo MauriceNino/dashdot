@@ -1,21 +1,17 @@
 # API Endpoints
 
-
-
-import { ApiPreview } from '@/components/api-preview';
-
-Basic [#basic]
+## Basic [#basic]
 
 There are two endpoints which can be used to retrieve data about the running dash. instance:
 
-/info [#info]
+### `/info` [#info]
 
 Gives information about the static data of the running instance.
 Mostly needed to read the speed-test result at `network.speedDown` and `network.speedUp`.
 
-* Example: `https://<YOUR_SERVER_URL>/info`
+- Example: `https://<YOUR_SERVER_URL>/info`
 
-/config [#config]
+### `/config` [#config]
 
 Gives information about the configurations of the runnning instance.
 Mostly needed to read the enabled widgets at `config.general.widgets` (an ordered map of widget names to
@@ -23,22 +19,36 @@ Mostly needed to read the enabled widgets at `config.general.widgets` (an ordere
 
 The config uses the same structure as the [config file](../configuration).
 
-* Example: `https://<YOUR_SERVER_URL>/config`
+- Example: `https://<YOUR_SERVER_URL>/config`
 
-/load [#load]
+### `/load` [#load]
 
 Has multiple sub-routes, each returning the current load of the given type.
 
-* `/load/cpu`
-* `/load/storage`
-* `/load/ram`
-* `/load/network`
-* `/load/gpu`
+- `/load/cpu`
+- `/load/storage`
+- `/load/ram`
+- `/load/network`
+- `/load/gpu`
 
 <br />
 
-* Example: `https://<YOUR_SERVER_URL>/load/cpu`
+- Example: `https://<YOUR_SERVER_URL>/load/cpu`
 
-URL Preview [#url-preview]
+## Startup [#startup]
+
+For the first seconds after dash. started, while it reads the hardware of the host, all endpoints return
+status `503` with `{"error": "The data is not available yet"}`. Retry later.
+
+## Hardened setup [#hardened-setup]
+
+In the [hardened setup](../installation/hardened), the web server passes on the data of the agent:
+
+- All endpoints return status `503` with `{"error": "The dash. agent is not connected"}` while the web
+  server is not connected to the agent (e.g. while the agent restarts). Retry later.
+- `/load/*` returns an empty response until the agent has sent the first value of that type.
+- The `server` section in `/config` is the one of the web server, everything else comes from the agent.
+
+## URL Preview [#url-preview]
 
 <ApiPreview />

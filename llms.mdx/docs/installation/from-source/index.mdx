@@ -1,132 +1,128 @@
 # From Source
 
+<d>
+<e>
+## Prerequisites [#prerequisites]
 
+To run this repository from source, you need to have the following installed:
 
-import { Step, Steps } from 'fumadocs-ui/components/steps';
+- [node.js](https://nodejs.org/) (recommended version 20.x)
+- [yarn](https://yarnpkg.com/)
+- [git](https://git-scm.com/)
+- [speedtest](https://www.speedtest.net/apps/cli) (recommended)
+  - or alternatively: [speedtest-cli](https://github.com/sivel/speedtest-cli)
+  - or alternatively: [use local file](../configuration/network#networkspeed_testfrom_path)
+</e>
 
-<Steps>
-  <Step>
-    Prerequisites [#prerequisites]
+<e>
+## Setup [#setup]
 
-    To run this repository from source, you need to have the following installed:
+After that, download and build the project (might take a few minutes)
 
-    * [node.js](https://nodejs.org/) (recommended version 20.x)
-    * [yarn](https://yarnpkg.com/)
-    * [git](https://git-scm.com/)
-    * [speedtest](https://www.speedtest.net/apps/cli) (recommended)
-      * or alternatively: [speedtest-cli](https://github.com/sivel/speedtest-cli)
-      * or alternatively: [use local file](../configuration/network#networkspeed_testfrom_path)
-  </Step>
+<Tabs items={["Linux","Windows (Cmd)"]} groupId="os">
+<Tab value="Linux">
+```bash
+git clone https://github.com/MauriceNino/dashdot \
+  && cd dashdot \
+  && yarn \
+  && yarn build:prod
+```
+</Tab>
 
-  <Step>
-    Setup [#setup]
+<Tab value="Windows (Cmd)">
+```bash
+git clone https://github.com/MauriceNino/dashdot ^
+  && cd dashdot ^
+  && yarn ^
+  && yarn build:prod
+```
+</Tab>
+</Tabs>
+</e>
 
-    After that, download and build the project (might take a few minutes)
+<e>
+## Start [#start]
 
-    <Tabs items={['Linux', 'Windows (Cmd)']} groupId="os">
-      <Tab value="Linux">
-        ```bash
-        git clone https://github.com/MauriceNino/dashdot \
-          && cd dashdot \
-          && yarn \
-          && yarn build:prod
-        ```
-      </Tab>
+When done, you can run the dashboard by executing:
 
-      <Tab value="Windows (Cmd)">
-        ```bash
-        git clone https://github.com/MauriceNino/dashdot ^
-          && cd dashdot ^
-          && yarn ^
-          && yarn build:prod
-        ```
-      </Tab>
-    </Tabs>
-  </Step>
+<Tabs items={["Linux","Windows (Cmd)"]} groupId="os">
+<Tab value="Linux">
+```bash
+sudo -E yarn start
+```
+</Tab>
 
-  <Step>
-    Start [#start]
+<Tab value="Windows (Cmd)">
+For the most accurate results, it is recommended to start the Cmd as an Admin.
 
-    When done, you can run the dashboard by executing:
+```bash
+yarn start
+```
+</Tab>
+</Tabs>
 
-    <Tabs items={['Linux', 'Windows (Cmd)']} groupId="os">
-      <Tab value="Linux">
-        ```bash
-        sudo -E yarn start
-        ```
-      </Tab>
+<Callout title="Note" type="info">
+In case you get a speedtest related error, you might have to accept the license
+before being able to start your dashboard.
 
-      <Tab value="Windows (Cmd)">
-        For the most accurate results, it is recommended to start the Cmd as an Admin.
+For this, run the following in your terminal:
 
-        ```bash
-        yarn start
-        ```
-      </Tab>
-    </Tabs>
+```bash
+speedtest --accept-license
+```
+</Callout>
+</e>
 
-    <Callout title="Note" type="info">
-      In case you get a speedtest related error, you might have to accept the license
-      before being able to start your dashboard.
+<e>
+## Configuration [#configuration]
 
-      For this, run the following in your terminal:
+On the first startup, dash. creates the config file `apps/server/config/dashdot.yaml` with all available
+options and their default values. Edit it and restart dash. to apply your changes.
 
-      ```bash
-      speedtest --accept-license
-      ```
-    </Callout>
-  </Step>
+Alternatively, config options can be passed as YAML in the `DASHDOT_CONFIG` environment variable, which
+takes precedence over the config file (it is only applied, not written to the file).
 
-  <Step>
-    Configuration [#configuration]
+<Tabs items={["Linux","Windows (Cmd)"]} groupId="os">
+<Tab value="Linux">
+```bash
+export DASHDOT_CONFIG="{server: {port: 8080}}" \
+  && sudo -E yarn start
+```
+</Tab>
 
-    On the first startup, dash. creates the config file `apps/server/config/dashdot.yaml` with all available
-    options and their default values. Edit it and restart dash. to apply your changes.
+<Tab value="Windows (Cmd)">
+```bash
+set DASHDOT_CONFIG={server: {port: 8080}} ^
+  && yarn start
+```
+</Tab>
+</Tabs>
 
-    Alternatively, config options can be passed as YAML in the `DASHDOT_CONFIG` environment variable, which
-    takes precedence over the config file (it is only applied, not written to the file).
+See [Configuration](../configuration) for all ways to configure dash.
+</e>
 
-    <Tabs items={['Linux', 'Windows (Cmd)']} groupId="os">
-      <Tab value="Linux">
-        ```bash
-        export DASHDOT_CONFIG="{server: {port: 8080}}" \
-          && sudo -E yarn start
-        ```
-      </Tab>
+<e>
+## Update [#update]
 
-      <Tab value="Windows (Cmd)">
-        ```bash
-        set DASHDOT_CONFIG={server: {port: 8080}} ^
-          && yarn start
-        ```
-      </Tab>
-    </Tabs>
+You can update your Dash. instance, by stopping your instance, then
+running the following commands and in the end, restart your instance.
 
-    See [Configuration](../configuration) for all ways to configure dash.
-  </Step>
+<Tabs items={["Linux","Windows (Cmd)"]} groupId="os">
+<Tab value="Linux">
+```bash
+git pull --rebase \
+  && yarn \
+  && yarn build:prod
+```
+</Tab>
 
-  <Step>
-    Update [#update]
-
-    You can update your Dash. instance, by stopping your instance, then
-    running the following commands and in the end, restart your instance.
-
-    <Tabs items={['Linux', 'Windows (Cmd)']} groupId="os">
-      <Tab value="Linux">
-        ```bash
-        git pull --rebase \
-          && yarn \
-          && yarn build:prod
-        ```
-      </Tab>
-
-      <Tab value="Windows (Cmd)">
-        ```bash
-        git pull --rebase ^
-          && yarn ^
-          && yarn build:prod
-        ```
-      </Tab>
-    </Tabs>
-  </Step>
-</Steps>
+<Tab value="Windows (Cmd)">
+```bash
+git pull --rebase ^
+  && yarn ^
+  && yarn build:prod
+```
+</Tab>
+</Tabs>
+</e>
+</d>

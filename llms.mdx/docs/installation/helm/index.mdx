@@ -1,35 +1,18 @@
 # Helm Chart
 
-
-
-Installation using Helm [#installation-using-helm]
+## Installation using Helm [#installation-using-helm]
 
 Helm is a package manager for Kubernetes, easing deployment of applications like Dashdot. The Helm chart for Dashdot simplifies its deployment on any supported platform by Kubernetes, enabling efficient scaling and management.
 
-Prerequisites [#prerequisites]
+### Prerequisites [#prerequisites]
 
-* [Helm](https://helm.sh/docs/intro/install/)
+- [Helm](https://helm.sh/docs/intro/install/)
 
-Installation [#installation]
+### Installation [#installation]
 
 To install Dashdot using Helm chart, please follow this steps.
 
-{/* <Tabs>
-  <TabItem value="orange" label="OCI (Recommended)" default>
-
-    helm install dashdot oci://ghcr.io/oben01/charts/dashdot
-
-  </TabItem>
-  <TabItem value="apple" label="Traditional">
-
-    helm repo add oben01 https://oben01.github.io/charts/
-    helm repo update
-    helm install dashdot oben01/dashdot
-
-  </TabItem>
-</Tabs> */}
-
-Example using override values: [#example-using-override-values]
+#### Example using override values: [#example-using-override-values]
 
 ```bash
 helm upgrade --install dashdot oci://ghcr.io/oben01/charts/dashdot --namespace dashdot --create-namespace -f override.yaml
@@ -53,9 +36,9 @@ ingress:
       secretName: homelab-dev-tls
 ```
 
-All available values are listed on the [artifacthub](https://artifacthub.io/packages/helm/oben01/dashdot?modal=values). If you find any issue please open an issue on [github](https://github.com/oben01/charts/issues/new?assignees=oben01\&labels=bug\&template=bug_report.yaml\&name=dashdot)
+All available values are listed on the [artifacthub](https://artifacthub.io/packages/helm/oben01/dashdot?modal=values). If you find any issue please open an issue on [github](https://github.com/oben01/charts/issues/new?assignees=oben01&labels=bug&template=bug_report.yaml&name=dashdot)
 
-Uninstalling the Chart [#uninstalling-the-chart]
+## Uninstalling the Chart [#uninstalling-the-chart]
 
 To uninstall the `Dashdot` deployment
 

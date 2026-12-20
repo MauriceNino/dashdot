@@ -27,7 +27,7 @@
           "type": "boolean"
         },
         "enable_background_stats_collection": {
-          "description": "Collects metrics in the background. If disabled, metrics are only collected while a client is connected.",
+          "description": "Collects metrics in the background. If disabled, metrics are only collected while a client is connected. In the hardened setup, only the setting of the agent applies, whose client is the web server, so it collects all the time either way.",
           "default": true,
           "type": "boolean"
         }
@@ -415,7 +415,7 @@
                 ]
               },
               "mounts": {
-                "description": "The mount points whose usage counts towards the used space (e.g. `/` or `/mnt/data`, without the `/mnt/host` prefix in Docker). If unset (null), the mounts are detected automatically on every update, so newly mounted partitions are counted too. If set, only the listed mounts are counted (an empty list shows no usage). For drives in a RAID, the mounts of the RAID and of all its drives are counted (they are detected automatically if none of them are set).",
+                "description": "The mount points whose usage counts towards the used space (e.g. `/` or `/mnt/data`), exactly as listed in the storage report in the log on startup. In Docker, this can also be a mount of the container (e.g. a volume). If unset (null), the mounts are detected automatically on every update, so newly mounted partitions are counted too. If set, only the listed mounts are counted (an empty list shows no usage). For drives in a RAID, the mounts of the RAID and of all its drives are counted (they are detected automatically if none of them are set).",
                 "default": null,
                 "type": [
                   "array",
@@ -497,7 +497,7 @@
                 ]
               },
               "mounts": {
-                "description": "The mount points whose usage counts towards the used space (e.g. `/` or `/mnt/data`, without the `/mnt/host` prefix in Docker). If unset (null), the mounts are detected automatically on every update, so newly mounted partitions are counted too. If set, only the listed mounts are counted (an empty list shows no usage).",
+                "description": "The mount points whose usage counts towards the used space (e.g. `/` or `/mnt/data`), exactly as listed in the storage report in the log on startup. In Docker, this can also be a mount of the container (e.g. a volume). If unset (null), the mounts are detected automatically on every update, so newly mounted partitions are counted too. If set, only the listed mounts are counted (an empty list shows no usage).",
                 "default": null,
                 "type": [
                   "array",
@@ -702,7 +702,7 @@
               "type": "boolean"
             },
             "from_path": {
-              "description": "A local file path from where dash. reads its speed test results, instead of running speed tests. In Docker, prepend the path with `/mnt/host`.",
+              "description": "A local file path from where dash. reads its speed test results, instead of running speed tests. In Docker, mount the file into the container (e.g. `-v /path/to/result.json:/app/speedtest_result:ro`) and use the path inside the container.",
               "default": null,
               "type": [
                 "string",
