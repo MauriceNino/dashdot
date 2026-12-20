@@ -5,6 +5,7 @@
     "group:monorepos",
     ":disableDependencyDashboard"
   ],
+  "minimumReleaseAge": "3 days",
   "semanticCommits": "enabled",
   "semanticCommitType": "chore",
   "semanticCommitScope": "deps",
