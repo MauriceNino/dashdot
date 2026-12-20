@@ -1,5 +1,5 @@
 /*
- * The config summary of `yarn cli info`.
+ * The config summary of the `info` command.
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';

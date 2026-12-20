@@ -1,0 +1,9 @@
+#!/bin/sh
+# The prod image has no yarn. This keeps `yarn cli ...` from older docs and
+# bug reports working by handing it to the `cli` command.
+if [ "$1" = "cli" ]; then
+  shift
+  exec cli "$@"
+fi
+echo "yarn is not installed in this image. Use \`cli\` to run the dash. CLI, e.g. \`cli info\`." >&2
+exit 1

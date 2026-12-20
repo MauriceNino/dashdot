@@ -30,3 +30,6 @@ apps/server/config
 .git
 .dockerignore
 docker
+# Copied to the image, to start the CLI
+!docker/cli
+!docker/yarn

@@ -19,11 +19,6 @@ RUN \
     util-linux \
     lm-sensors \
     speedtest-cli &&\
-  /bin/echo ">> installing yarn" &&\
-  # The node images no longer ship yarn since Node 26. Yarn 1 only hands over to
-  # the yarn release in .yarn/releases (yarnPath in .yarnrc.yml)
-  npm install --global yarn@1.22.22 &&\
-  npm cache clean --force &&\
   if [ "$TARGETPLATFORM" = "linux/amd64" ] || [ "$(uname -m)" = "x86_64" ]; \
     then \
       /bin/echo ">> installing dependencies (amd64)" &&\
@@ -44,8 +39,17 @@ RUN \
   else /bin/echo "Unsupported platform"; exit 1; \
   fi
 
+# YARN #
+# Only for the stages that install the dependencies and build dash. The prod
+# image runs the bundles with node directly and does not need yarn.
+FROM base AS yarn
+
+# The node images no longer ship yarn since Node 26. Yarn 1 only hands over to
+# the yarn release in .yarn/releases (yarnPath in .yarnrc.yml)
+RUN npm install --global yarn@1.22.22 && npm cache clean --force
+
 # DEV #
-FROM base AS dev
+FROM yarn AS dev
 
 EXPOSE 3001
 EXPOSE 3000
@@ -72,7 +76,7 @@ COPY . ./
 CMD ["yarn", "run", "dev"]
 
 # BUILD #
-FROM base AS build
+FROM yarn AS build
 
 ARG BUILDHASH
 ARG VERSION
@@ -93,8 +97,7 @@ COPY . ./
 
 RUN \
   yarn --immutable &&\
-  yarn build:prod &&\
-  node scripts/strip_package_json.js
+  yarn build:prod
 
 # PROD #
 FROM base AS prod
@@ -104,13 +107,11 @@ ENV NODE_ENV=production
 EXPOSE 3001
 
 COPY --from=build /app/version.json .
-COPY --from=build /app/.yarn/releases .yarn/releases
-COPY --from=build /app/.yarnrc.yml .yarnrc.yml
 COPY --from=build /app/apps/server/dist server/dist
 COPY --from=build /app/apps/view/dist view/dist
 COPY --from=build /app/apps/cli/dist cli/dist
-COPY --from=build /app/dist/package.json package.json
-
-RUN yarn
+COPY --chmod=755 docker/cli /usr/local/bin/cli
+# Still accepts the `yarn cli ...` of earlier versions
+COPY --chmod=755 docker/yarn /usr/local/bin/yarn
 
 CMD ["node", "server/dist/index.cjs"]

@@ -21,6 +21,9 @@ import { REDACTED, toRedactedJson } from './redact';
 
 const execFileP = promisify(execFile);
 
+/** How the CLI is called: with the script of the Docker image, or with yarn */
+const CLI = RUNTIME.running_in_docker ? 'cli' : 'yarn cli';
+
 /** Runs a program (without a shell), returns its output or `undefined` */
 const run = async (file: string, args: string[]) => {
   return execFileP(file, args)
@@ -293,8 +296,8 @@ type RawDataPart = keyof typeof RAW_DATA_PARTS;
 const RAW_DATA_PART_NAMES = Object.keys(RAW_DATA_PARTS) as RawDataPart[];
 
 yargs(hideBin(process.argv))
-  .scriptName('yarn cli')
-  .usage('yarn cli <command> [options...]')
+  .scriptName(CLI)
+  .usage(`${CLI} <command> [options...]`)
   .command(
     'info',
     'show general information about your installation',
@@ -322,7 +325,10 @@ yargs(hideBin(process.argv))
             ['Build hash', valueOr(buildInfo.buildhash ?? gitHash)],
             ['Docker image', valueOr(env.DASHDOT_IMAGE, 'none')],
             ['Node', valueOr(process.version)],
-            ['Yarn', valueOr(yarnVersion)],
+            // Not part of the Docker image
+            ...(yarnVersion
+              ? [['Yarn', c.value(yarnVersion)] as [string, string]]
+              : []),
           ],
         },
         {
