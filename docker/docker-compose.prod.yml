@@ -1,0 +1,27 @@
+# !! Attention !!
+# This is a docker-compose file used ONLY for the dev environment, to test the production image built
+# from the sources (single container). For instructions on how to run it in production, see
+# https://getdashdot.com/docs/installation/docker-compose
+services:
+  dash:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile
+    image: dashdot_prod
+    restart: unless-stopped
+    privileged: true
+    pid: host
+    environment:
+      DASHDOT_CONFIG: |
+        general:
+          show_dash_version: none
+        cpu:
+          temps:
+            enabled: true
+        network:
+          speed_test:
+            from_path: /app/speedtest_result
+    ports:
+      - 3001:3001
+    volumes:
+      - ../speedtest_result:/app/speedtest_result

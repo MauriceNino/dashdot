@@ -3,8 +3,10 @@ import {
   type LoadConfigOptions,
   type LoadConfigResult,
   loadConfig,
+  type Role,
 } from '@dashdot/config-loader';
 import { createLogger } from '@dashdot/log';
+import { ROLE } from '../role';
 
 const log = createLogger('config');
 
@@ -17,15 +19,18 @@ export const exitWithConfigError = (message: string): never => {
 /**
  * The options for loading the config of the running process. The tests run
  * with the default config, independent of the config file and environment
- * variables of the machine they run on.
+ * variables of the machine they run on. The web server of the hardened setup
+ * does not write its config file, as it usually runs on a read-only file
+ * system. It only uses the `server` section, the rest comes from the agent.
  */
 export const getLoadOptions = (
   env: Record<string, string | undefined>,
   cwd: string,
+  role: Role = ROLE,
 ): LoadConfigOptions =>
   env.NODE_ENV === 'test'
     ? { env: {}, cwd, readFile: false, writeFile: false }
-    : { env, cwd, writeFile: true };
+    : { env, cwd, writeFile: role !== 'web' };
 
 /**
  * Loads the config. Throws if the config is invalid. What happened is logged

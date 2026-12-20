@@ -4,10 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"yarn build:watch\" \"nodemon dist/index.cjs\"",
-    "build": "esbuild src/index.ts --bundle --platform=node --outfile=dist/index.cjs --sourcemap --define:import.meta.url=__import_meta_url \"--banner:js=const __import_meta_url = require('node:url').pathToFileURL(__filename).href;\"",
-    "build:watch": "yarn build --watch",
+    "dev": "DASHDOT_ROLE=single tsx watch --clear-screen=false src/index.ts",
+    "dev:agent": "DASHDOT_ROLE=agent tsx watch --clear-screen=false src/index.ts",
+    "dev:web": "DASHDOT_ROLE=web tsx watch --clear-screen=false src/index.ts",
+    "dev:hardened": "DASHDOT_AGENT_SOCKET=${DASHDOT_AGENT_SOCKET:-$PROJECT_CWD/tmp/agent.sock} concurrently --kill-others-on-fail -n agent,web -c magenta,cyan \"yarn dev:agent\" \"yarn dev:web\"",
+    "build": "esbuild src/index.ts --bundle --platform=node --outfile=dist/index.cjs --sourcemap --define:import.meta.url=__import_meta_url --define:import.meta.dirname=__dirname \"--banner:js=const __import_meta_url = require('node:url').pathToFileURL(__filename).href;\"",
     "start": "node dist/index.cjs",
+    "start:agent": "DASHDOT_ROLE=agent node dist/index.cjs",
+    "start:web": "DASHDOT_ROLE=web node dist/index.cjs",
+    "start:hardened": "DASHDOT_AGENT_SOCKET=${DASHDOT_AGENT_SOCKET:-$PROJECT_CWD/tmp/agent.sock} concurrently -k -n agent,web -c magenta,cyan \"yarn start:agent\" \"yarn start:web\"",
     "test": "vitest run",
     "types:check": "tsc --noEmit"
   },
@@ -38,7 +43,7 @@
     "@types/node": "26.6.12",
     "concurrently": "10.1.0",
     "esbuild": "0.28.2",
-    "nodemon": "3.1.14",
+    "tsx": "4.23.16",
     "typescript": "7.0.2",
     "vite": "^8.4.2",
     "vitest": "5.1.2"

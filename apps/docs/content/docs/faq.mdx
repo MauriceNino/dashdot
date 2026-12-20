@@ -5,6 +5,48 @@ tags:
   - Help
 ---
 
+## Can you use dash. without a privileged container?
+
+Yes. By default, dash. reads the host by entering its namespaces. That needs a container that runs as root, with
+`privileged` and `pid: host`, and such a container has full access to the host. There are two alternatives:
+
+| Setup                                     | Data                | Access to the host                                    |
+| ----------------------------------------- | ------------------- | ----------------------------------------------------- |
+| Default                                   | everything          | full, in the container that serves the dashboard      |
+| [Hardened setup](./installation/hardened) | everything          | full, but only in a separate container without a port |
+| [Volume mounts](#volume-mounts)           | limited (see below) | read-only, only the mounted folders                   |
+
+### Hardened setup
+
+Splits dash. into two containers: an agent that reads the host and has no port, and an unprivileged web server
+on a read-only file system. See [Hardened Setup](./installation/hardened).
+
+### Volume mounts
+
+Without a privileged container, dash. reads the host through volumes mounted to `/mnt/host`.
+
+**Simplest:** mount the whole root of the host with `-v /:/mnt/host:ro`.
+
+**Only what is needed:**
+
+| Volume                                                  | Needed for                 |
+| ------------------------------------------------------- | -------------------------- |
+| `/etc/os-release:/mnt/host/etc/os-release:ro`           | the OS version of the host |
+| `/sys:/mnt/host/sys:ro`                                 | the network usage          |
+| `/mnt:/mnt/host/mnt:ro` and `/media:/mnt/host/media:ro` | the usage of the drives    |
+
+**Limits:**
+
+- **Network:** the default network interface cannot be detected. Set it with
+  [`network.use_interface`](./configuration/network#networkuse_interface) (also with the `-v /:/mnt/host:ro`
+  mount). Using `--net=host` instead works too, but is not recommended, because it bypasses Docker's networking.
+- **Other mount paths:** `/mnt` and `/media` are only the most common ones. Run `df` on the host to list yours,
+  and add each as `/xxx:/mnt/host/xxx:ro`. The storage report in the log on startup shows which of them dash.
+  can see, with the paths to use in [`mounts`](./configuration/storage#storagedevicesmounts)
+  (e.g. `/mnt/host/mnt/data`).
+- **Drives without usage:** a drive can show no usage if its file system is also mounted as a volume into the
+  container (see [below](#a-drive-shows-no-storage-usage---what-should-i-do)).
+
 ## How can I make the percentage labels in the top left corner stay?
 
 In earlier versions, the top-left percentage labels were on by default, but due to UX decisions, they are now
@@ -14,7 +56,7 @@ only enabled on mobile devices. If you want to bring back the old behavior, ther
 ## The network information can not be read correctly - what should I do?
 
 First of all, if you are running docker, make sure that you are passing the `--privileged` and `--pid host`
-flags. If you have done so, and it still does not work, please do the following:
+flags (in the [hardened setup](./installation/hardened), to the agent container). If you have done so, and it still does not work, please do the following:
 
 > Check your logs for a message like `Using network interface "xxxxx"`.
 
@@ -29,11 +71,12 @@ that information.
 ## A drive shows no storage usage - what should I do?
 
 In Docker, dash. reads the mounts of the host's init process and the `lsblk` command of the host, by entering the host's mount
-namespace. This needs the container to run as root (the default), privileged and with `--pid host`. You can see
+namespace. This needs the container (in the [hardened setup](./installation/hardened), the agent container) to
+run as root (the default), privileged and with `--pid host`. You can see
 that it works by a log message like `Reading storage info through the host's mount namespace`.
 
 If that is not possible, for example because you set a `user` for the container, dash. can only read the drives
-through the `-v /:/mnt/host:ro` bind mount (see [below](#can-you-use-dash-without-a-privileged-container)), and
+through the `-v /:/mnt/host:ro` bind mount (see [above](#volume-mounts)), and
 logs a warning starting with `Reading storage info through /mnt/host`. In that case, a drive can show no usage if
 its file system is also mounted as a volume into the container (e.g. when your `./config` folder is on that
 drive). To fix it, run the container as root, or keep the folders you mount into the container on a different
@@ -44,32 +87,6 @@ is counted.
 If the drive still shows no usage, set its [`storage.devices[].mounts`](./configuration/storage#storagedevicesmounts)
 to the mount points that should count towards it. Use the paths exactly as they are listed in the storage report in
 the log on startup. Open a GitHub issue with the relevant log outputs if that does not help.
-
-## Can you use dash. without a privileged container?
-
-Yes, but with some limits. In the default setup, dash. reads the host by entering its namespaces, which needs a
-privileged container that runs as root, with `--pid host` to see the host's processes. Keep in mind that such a
-container has full access to the host.
-
-Without that, dash. reads the host through volumes mounted to `/mnt/host` instead. The simplest way is to mount
-the whole root of the host with `-v /:/mnt/host:ro`. In that case, a drive can show no usage if its file system is
-also mounted as a volume into the container (see [above](#a-drive-shows-no-storage-usage---what-should-i-do)).
-
-If you don't want to mount the whole root of the host, you can use the following volume mounts instead:
-
-- `/etc/os-release:/mnt/host/etc/os-release:ro` for reading the OS version of the host
-- `/sys:/mnt/host/sys:ro` for reading the network usage of the host
-  - the default network interface of the host can not be detected without a privileged container, so you also
-    need to set it with the [`network.use_interface`](./configuration/network#networkuse_interface) option (this
-    applies to the `-v /:/mnt/host:ro` bind mount as well)
-  - alternatively, you can just bind the container to the host network using `--net=host`,
-    but this is not recommended, because it messes with Dockers internal networking
-- `/mnt:/mnt/host/mnt:ro` and `/media:/mnt/host/media:ro` for reading the usage stats of all drives
-  - keep in mind that this covers only the most basic mount paths of linux. if your system uses other mount paths,
-    you will need to manually add them to the list of volumes, following the pattern `/xxx:/mnt/host/xxx:ro`. To
-    check where all your mounts are on your system, run the command `df` in a shell on the host. The storage
-    report in the log on startup then shows which of them dash. can see, with the paths to use in
-    [`mounts`](./configuration/storage#storagedevicesmounts) (e.g. `/mnt/host/mnt/data`).
 
 ## Answer not found?
 

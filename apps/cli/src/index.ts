@@ -4,6 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { arch, machine, platform, release, type, version } from 'node:os';
 import { promisify } from 'node:util';
 import {
+  getAgentSocket,
+  getRole,
+  ROLE_ENV,
+  ROLES,
+  type Role,
+} from '@dashdot/config-loader';
+import {
   fsSize,
   HOST_NAMESPACES,
   HOST_PROC,
@@ -16,6 +23,7 @@ import { banner, c, print, section, silentLogger } from '@dashdot/log';
 import * as si from 'systeminformation';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
+import { checkAgentSocket } from './agent';
 import { getConfigSummary } from './config';
 import { REDACTED, toRedactedJson } from './redact';
 
@@ -127,16 +135,98 @@ const isPrivileged = async (): Promise<boolean | undefined> => {
   }
 };
 
+/** Whether this runs in a container, and which */
+const getContainer = () => {
+  const inDocker = existsSync('/.dockerenv');
+  const inDockerEnv = process.env.DASHDOT_RUNNING_IN_DOCKER === 'true';
+  const inPodman = existsSync('/run/.containerenv');
+  return {
+    inDocker,
+    inDockerEnv,
+    inPodman,
+    inContainer: inDocker || inDockerEnv || inPodman,
+  };
+};
+
+/**
+ * What this installation runs, from `DASHDOT_ROLE`, which `docker exec`
+ * passes on from the container. `undefined` if the value is unknown.
+ */
+const readRole = (): Role | undefined => {
+  try {
+    return getRole(process.env);
+  } catch {
+    return undefined;
+  }
+};
+
+const ROLE_LABELS: Record<Role, string> = {
+  single: 'single (collects and serves the data)',
+  agent: 'agent of the hardened setup (collects the data)',
+  web: 'web server of the hardened setup (serves the data of the agent)',
+};
+
+const roleLabel = (role: Role | undefined) =>
+  role
+    ? `${ROLE_LABELS[role]} ${c.dim(process.env[ROLE_ENV] ? `(${ROLE_ENV}=${role})` : `(${ROLE_ENV} is not set)`)}`
+    : check(
+        'error',
+        `unknown ${ROLE_ENV} "${process.env[ROLE_ENV]}"`,
+        `Set it to one of: ${ROLES.join(', ')}.`,
+      );
+
+/** The agent section of `info`, for the hardened setup */
+const getAgentSection = async (socket: string): Promise<Section> => {
+  const status = await checkAgentSocket(socket);
+  const startAgent =
+    'Start the agent, and mount the folder of the socket in both containers.';
+  const result = (() => {
+    switch (status.state) {
+      case 'listening':
+        return check(
+          'ok',
+          `the agent is listening${status.version ? ` (v${status.version})` : ''}`,
+        );
+      case 'missing':
+        return check('error', 'not found', startAgent);
+      case 'refused':
+        return check(
+          'error',
+          'nobody is listening (left over from a stopped agent)',
+          startAgent,
+        );
+      case 'denied':
+        return check(
+          'error',
+          'permission denied',
+          'The user of this container cannot access the socket or its folder.',
+        );
+      case 'not-socket':
+        return check('error', 'not a socket');
+      case 'error':
+        return check('error', status.message);
+    }
+  })();
+
+  return {
+    title: 'Agent',
+    rows: [
+      ['Socket', c.value(socket)],
+      ['Status', result],
+    ],
+  };
+};
+
 /** Checks the setup of the container, that dash. needs for full support */
-const getContainerChecks = async (): Promise<[string, string][]> => {
+const getContainerChecks = async (
+  privileged: boolean | undefined,
+): Promise<[string, string][]> => {
   const uid = process.getuid?.();
-  const [privileged, enterMounts, enterNetwork, hostNetwork] =
-    await Promise.all([
-      isPrivileged(),
-      canEnterHostNamespace('mount'),
-      canEnterHostNamespace('net'),
-      usesHostNetwork(),
-    ]);
+  const [enterMounts, enterNetwork, hostNetwork] = await Promise.all([
+    canEnterHostNamespace('mount'),
+    canEnterHostNamespace('net'),
+    usesHostNetwork(),
+  ]);
 
   const hostProcesses =
     HOST_PROC === '/proc'
@@ -204,15 +294,27 @@ const checkLines = (result: CheckResult, text: string) => {
 };
 
 /** The config section of `info` */
-const getConfigSection = (): Section => {
+const getConfigSection = (role: Role | undefined): Section => {
   const summary = getConfigSummary();
+  const note =
+    role === 'web'
+      ? [
+          c.dim(
+            "Only the server section of this config is used, the rest comes from the agent's config.",
+          ),
+          '',
+        ]
+      : [];
   const rows: Section['rows'] = [
     [
       'Config file',
       `${c.value(summary.file)} ${
         summary.fileExists
           ? c.dim('(found)')
-          : c.yellow('(not found, the defaults are used)')
+          : role === 'web'
+            ? // The web server does not need a config file
+              c.dim('(not found, optional for the web server)')
+            : c.yellow('(not found, the defaults are used)')
       }`,
     ],
     ['DASHDOT_CONFIG', summary.envConfig ? c.value('set') : c.gray('not set')],
@@ -228,7 +330,7 @@ const getConfigSection = (): Section => {
     return {
       title: 'Config',
       rows,
-      lines: checkLines('error', summary.error),
+      lines: [...note, ...checkLines('error', summary.error)],
     };
   }
 
@@ -236,6 +338,7 @@ const getConfigSection = (): Section => {
     title: 'Config',
     rows,
     lines: [
+      ...note,
       ...summary.warnings.flatMap((warning) => [
         ...checkLines('warn', warning),
         '',
@@ -309,12 +412,41 @@ yargs(hideBin(process.argv))
         readJson('version.json'),
       ]);
       const env = process.env;
+      const role = readRole();
 
-      const inDocker = existsSync('/.dockerenv');
-      const inDockerEnv = env.DASHDOT_RUNNING_IN_DOCKER === 'true';
-      const inPodman = existsSync('/run/.containerenv');
-      const containerChecks =
-        inDocker || inDockerEnv || inPodman ? await getContainerChecks() : [];
+      const { inDocker, inDockerEnv, inPodman, inContainer } = getContainer();
+      const privileged = inContainer ? await isPrivileged() : undefined;
+      const containerChecks: [string, string][] = !inContainer
+        ? []
+        : role === 'web'
+          ? // The web server does not need access to the host
+            [
+              [
+                'Host access',
+                check(
+                  'ok',
+                  'not needed by the web server',
+                  `Run \`${CLI} info\` and \`${CLI} raw-data\` in the agent container to check its access to the host.`,
+                ),
+              ],
+              ...(privileged
+                ? [
+                    [
+                      'Privileged',
+                      check(
+                        'warn',
+                        'yes',
+                        'The web server does not need it. Remove privileged: true from its container.',
+                      ),
+                    ] as [string, string],
+                  ]
+                : []),
+            ]
+          : await getContainerChecks(privileged);
+      const agentSection =
+        role === 'agent' || role === 'web'
+          ? [await getAgentSection(getAgentSocket(env))]
+          : [];
 
       banner([]);
       printSections([
@@ -329,6 +461,7 @@ yargs(hideBin(process.argv))
             ...(yarnVersion
               ? [['Yarn', c.value(yarnVersion)] as [string, string]]
               : []),
+            ['Mode', roleLabel(role)],
           ],
         },
         {
@@ -350,7 +483,8 @@ yargs(hideBin(process.argv))
             ...containerChecks,
           ],
         },
-        getConfigSection(),
+        ...agentSection,
+        getConfigSection(role),
       ]);
       console.log();
     },
@@ -390,6 +524,17 @@ yargs(hideBin(process.argv))
         ),
         '',
       ]);
+
+      if (readRole() === 'web') {
+        hint([
+          check(
+            'warn',
+            'This is the web server of the hardened setup, which cannot read the host.',
+            `Run \`${CLI} raw-data\` in the agent container to see what dash. collects.`,
+          ),
+          '',
+        ]);
+      }
 
       // In Docker, read the storage info through the host's mount namespace,
       // like the server does. If that is not possible, `info` explains why.

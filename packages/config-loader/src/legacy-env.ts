@@ -18,9 +18,17 @@ export const CONFIG_FILE_ENV = `${ENV_PREFIX}CONFIG_FILE`;
 
 /**
  * Environment variables with the `DASHDOT_` prefix, that are not legacy
- * (`IMAGE` and `RUNNING_IN_DOCKER` are set by the Docker images)
+ * (`IMAGE` and `RUNNING_IN_DOCKER` are set by the Docker images, `ROLE` and
+ * `AGENT_SOCKET` are in `role.ts`)
  */
-const NON_LEGACY_ENV = ['CONFIG', 'CONFIG_FILE', 'IMAGE', 'RUNNING_IN_DOCKER'];
+const NON_LEGACY_ENV = [
+  'CONFIG',
+  'CONFIG_FILE',
+  'IMAGE',
+  'RUNNING_IN_DOCKER',
+  'ROLE',
+  'AGENT_SOCKET',
+];
 
 /** Splits a comma separated string into its (trimmed) items */
 const splitList = (raw: string): string[] =>

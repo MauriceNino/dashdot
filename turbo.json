@@ -35,6 +35,18 @@
       "persistent": true,
       "passThroughEnv": ["DASHDOT_*"]
     },
+    "@dashdot/server#dev:hardened": {
+      "with": ["@dashdot/view#dev", "@dashdot/docs#dev", "@dashdot/cli#dev"],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["DASHDOT_*"]
+    },
+    "@dashdot/server#dev:web": {
+      "with": ["@dashdot/view#dev", "@dashdot/docs#dev", "@dashdot/cli#dev"],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["DASHDOT_*"]
+    },
     "deploy": {
       "dependsOn": ["build"],
       "cache": false

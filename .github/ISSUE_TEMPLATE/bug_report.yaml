@@ -28,7 +28,7 @@ body:
     id: cli-info
     attributes:
       label: Info output of dashdot cli
-      description: If you are running docker, please execute `docker exec CONTAINER cli info` and paste the output. If you are running from source, just execute `yarn cli info` and paste the output. This will be automatically formatted into code, so no need for backticks.
+      description: If you are running docker, please execute `docker exec CONTAINER cli info` and paste the output (in the hardened setup, use the agent container). If you are running from source, just execute `yarn cli info` and paste the output. This will be automatically formatted into code, so no need for backticks.
       render: shell
     validations:
       required: true

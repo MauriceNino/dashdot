@@ -1,0 +1,45 @@
+# !! Attention !!
+# This is a docker-compose file used ONLY for the dev environment, to test the hardened setup
+# (agent + unprivileged web server) with an image built from the sources.
+# For instructions on how to run it in production, see https://getdashdot.com/docs/installation/hardened
+services:
+  agent:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile
+    image: dashdot_prod
+    restart: unless-stopped
+    privileged: true
+    pid: host
+    environment:
+      DASHDOT_ROLE: agent
+      DASHDOT_CONFIG: |
+        general:
+          show_dash_version: none
+        cpu:
+          temps:
+            enabled: true
+        network:
+          speed_test:
+            from_path: /app/speedtest_result
+    volumes:
+      - ../speedtest_result:/app/speedtest_result
+      - dashdot-run:/run/dashdot
+
+  web:
+    image: dashdot_prod
+    depends_on: [agent]
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      DASHDOT_ROLE: web
+    ports:
+      - 3001:3001
+    volumes:
+      - dashdot-run:/run/dashdot:ro
+
+volumes:
+  dashdot-run:

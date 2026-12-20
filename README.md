@@ -85,6 +85,10 @@ docker container run -it \
 On the first start, dash. creates its config file at `./config/dashdot.yaml`,
 which you can edit to configure it.
 
+If you don't want the container that serves the dashboard to be privileged, use
+the [hardened setup](https://getdashdot.com/docs/installation/hardened), which
+reads the host in a separate container without a port.
+
 To get more information on why which flag is needed, or if you want to use other
 install options instead (`docker-compose`, or from source), have a look at the
 [installation options](https://getdashdot.com/docs/installation/docker).

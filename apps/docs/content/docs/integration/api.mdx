@@ -42,5 +42,19 @@ Has multiple sub-routes, each returning the current load of the given type.
 
 - Example: `https://<YOUR_SERVER_URL>/load/cpu`
 
+## Startup
+
+For the first seconds after dash. started, while it reads the hardware of the host, all endpoints return
+status `503` with `{"error": "The data is not available yet"}`. Retry later.
+
+## Hardened setup
+
+In the [hardened setup](../installation/hardened), the web server passes on the data of the agent:
+
+- All endpoints return status `503` with `{"error": "The dash. agent is not connected"}` while the web
+  server is not connected to the agent (e.g. while the agent restarts). Retry later.
+- `/load/*` returns an empty response until the agent has sent the first value of that type.
+- The `server` section in `/config` is the one of the web server, everything else comes from the agent.
+
 ## URL Preview
 <ApiPreview />

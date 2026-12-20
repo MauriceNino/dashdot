@@ -52,6 +52,8 @@ const StorageLoadContext = createContext<StorageLoad | undefined>(undefined);
 export const PageDataProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const [pageLoaded, setPageLoaded] = useState(false);
   const [socketError, setSocketError] = useState(false);
+  /** Only sent in the hardened setup, where the data comes from the agent */
+  const [agentConnected, setAgentConnected] = useState<boolean>();
   const [serverInfo, setServerInfo] = useState<ServerInfo | undefined>();
   const [cpuLoad, setCpuLoad] = useState<CpuLoad[]>([]);
   const [ramLoad, setRamLoad] = useState<RamLoad[]>([]);
@@ -66,6 +68,17 @@ export const PageDataProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
     socket.on('static-info', (data) => {
       setServerInfo(data);
+    });
+
+    socket.on('agent-status', ({ connected }: { connected: boolean }) => {
+      setAgentConnected(connected);
+      // The data from before the agent disconnected is outdated
+      setServerInfo(undefined);
+      setCpuLoad([]);
+      setRamLoad([]);
+      setNetworkLoad([]);
+      setGpuLoad([]);
+      setStorageLoad(undefined);
     });
 
     socket.on('connect', () => {
@@ -118,12 +131,20 @@ export const PageDataProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const pageData = useMemo<PageData>(() => {
     const errors = [
       {
-        condition: !config,
-        text: 'Invalid or incomplete static data loaded!',
-      },
-      {
         condition: socketError,
         text: 'Unable to connect to backend!',
+      },
+      {
+        condition: agentConnected === false,
+        text: 'Not connected to the dash. agent, retrying...',
+      },
+      {
+        // Right after the agent (re)connected, its data follows shortly
+        condition: !config,
+        text:
+          agentConnected === true
+            ? 'Waiting for the data of the dash. agent...'
+            : 'Invalid or incomplete static data loaded!',
       },
     ];
 
@@ -133,7 +154,7 @@ export const PageDataProvider: FC<{ children: ReactNode }> = ({ children }) => {
       serverInfo,
       config,
     };
-  }, [pageLoaded, socketError, serverInfo, config]);
+  }, [pageLoaded, socketError, agentConnected, serverInfo, config]);
 
   return (
     <PageDataContext.Provider value={pageData}>

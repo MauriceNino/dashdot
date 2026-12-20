@@ -1,3 +1,3 @@
 {
-  "pages": ["docker", "docker-compose", "from-source", "helm"]
+  "pages": ["docker", "docker-compose", "hardened", "from-source", "helm"]
 }

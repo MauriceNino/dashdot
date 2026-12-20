@@ -16,6 +16,11 @@ docker container run -it \
   mauricenino/dashdot
 ```
 
+<Callout title="Privileged container" type="info">
+The container needs `--privileged` and `--pid host` to read all data of the host. To keep the web server
+unprivileged, see the [hardened setup](./hardened).
+</Callout>
+
 ## Configuration
 
 On the first startup, dash. creates the config file `/app/config/dashdot.yaml` with all available options

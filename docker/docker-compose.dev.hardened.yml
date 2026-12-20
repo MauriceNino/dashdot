@@ -1,0 +1,66 @@
+# !! Attention !!
+# This is a docker-compose file used ONLY for the dev environment and can not be used for production.
+# It runs the hardened setup (agent + unprivileged web server) with hot reload. For instructions on how
+# to run it in production, see https://getdashdot.com/docs/installation/hardened
+x-dev: &dev
+  build:
+    context: ..
+    dockerfile: ./docker/Dockerfile
+    target: dev
+  image: dashdot_dev
+  tty: true
+  restart: unless-stopped
+  # Instead of a bind mount of the sources, so the containers can run as root
+  # without creating files owned by root in the repository. The paths in
+  # .dockerignore (node_modules, dist, ...) are not synced.
+  develop:
+    watch:
+      - action: sync
+        path: ..
+        target: /app
+      - action: rebuild
+        path: ../package.json
+      - action: rebuild
+        path: ../yarn.lock
+
+services:
+  agent:
+    <<: *dev
+    # Only the server, which runs only the agent
+    command: ["yarn", "workspace", "@dashdot/server", "dev:agent"]
+    privileged: true
+    pid: host
+    environment:
+      DASHDOT_ROLE: agent
+      DASHDOT_CONFIG: |
+        general:
+          show_dash_version: none
+        cpu:
+          temps:
+            enabled: true
+        network:
+          speed_test:
+            from_path: /app/speedtest_result
+    volumes:
+      - dashdot-run:/run/dashdot
+
+  web:
+    <<: *dev
+    # All packages (view, docs, ...), the server runs only the web server
+    command: ["yarn", "turbo", "run", "dev:web"]
+    depends_on: [agent]
+    # Without access to the host. Runs as root, as it builds into the synced
+    # sources, which belong to root.
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      DASHDOT_ROLE: web
+    ports:
+      - 3000:3000 # view
+      - 3001:3001 # server
+      - 3002:3002 # docs
+    volumes:
+      - dashdot-run:/run/dashdot:ro
+
+volumes:
+  dashdot-run:

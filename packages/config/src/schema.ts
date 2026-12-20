@@ -267,7 +267,7 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
       true,
     ),
     enable_background_stats_collection: boolean(
-      'Collects metrics in the background. If disabled, metrics are only collected while a client is connected.',
+      'Collects metrics in the background. If disabled, metrics are only collected while a client is connected. In the hardened setup, only the setting of the agent applies, whose client is the web server, so it collects all the time either way.',
       true,
     ),
   }),

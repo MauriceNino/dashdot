@@ -22,12 +22,24 @@ git clone https://github.com/MauriceNino/dashdot &&\
 After that, you might need to restart Visual Studio Code, because otherwise there
 can be some errors with Typescript.
 
-When you are done with all that, you can start a dev server using `docker-compose`
-with:
+When you are done with all that, you can start dash. in one of these ways:
 
-```bash
-yarn dev
-```
+| Command                     | Where  | What                                                  |
+| --------------------------- | ------ | ----------------------------------------------------- |
+| `yarn dev`                  | local  | hot reload, single process                            |
+| `yarn dev:hardened`         | local  | hot reload, agent + web server                        |
+| `yarn prod`                 | local  | production build, single process                      |
+| `yarn prod:hardened`        | local  | production build, agent + web server                  |
+| `yarn dev:docker`           | Docker | hot reload, single container                          |
+| `yarn dev:docker:hardened`  | Docker | hot reload, agent + unprivileged web server container |
+| `yarn prod:docker`          | Docker | production image, single container                    |
+| `yarn prod:docker:hardened` | Docker | production image, agent + hardened web server         |
+
+The hot reload modes serve the view on port 3000 and the server on port 3001, the production modes
+serve both on port 3001. `DASHDOT_ROLE` (`single`, `agent` or `web`) sets
+what a server process runs. Locally, the agent's socket is `tmp/agent.sock`, unless `DASHDOT_AGENT_SOCKET`
+is set. `yarn dev:agent` and `yarn dev:web` in `apps/server` run only the agent or only the web server
+with hot reload, with the socket in `/run/dashdot` (as in the Docker setup).
 
 ## Git
 
