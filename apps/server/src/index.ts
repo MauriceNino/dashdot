@@ -36,7 +36,7 @@ const log = createLogger('server');
 const getVersionFile = (): { version?: string; buildhash?: string } => {
   try {
     return JSON.parse(
-      readFileSync(path.join(__dirname, '../../../version.json'), 'utf-8'),
+      readFileSync(path.join(__dirname, '../../version.json'), 'utf-8'),
     );
   } catch (_e) {
     // Missing on from-source builds
