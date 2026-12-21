@@ -1,6 +1,6 @@
 # AGENTS.md
 
-dash. is a server dashboard: a Yarn 4 + Turborepo monorepo (`apps/*`, `packages/*`).
+Dashdot is a server dashboard: a Yarn 4 + Turborepo monorepo (`apps/*`, `packages/*`).
 Setup, run modes and releasing are in `.github/CONTRIBUTING.md`.
 
 ## Checks

@@ -217,7 +217,7 @@ const getAgentSection = async (socket: string): Promise<Section> => {
   };
 };
 
-/** Checks the setup of the container, that dash. needs for full support */
+/** Checks the setup of the container, that Dashdot needs for full support */
 const getContainerChecks = async (
   privileged: boolean | undefined,
 ): Promise<[string, string][]> => {
@@ -239,7 +239,7 @@ const getContainerChecks = async (
           : check(
               'error',
               'not visible',
-              'Run the container with pid: host, so dash. can read the host.',
+              'Run the container with pid: host, so Dashdot can read the host.',
             );
 
   const user =
@@ -453,7 +453,7 @@ yargs(hideBin(process.argv))
         {
           title: 'Installation',
           rows: [
-            ['Dash', valueOr(buildInfo.version, 'development build')],
+            ['Dashdot', valueOr(buildInfo.version, 'development build')],
             ['Build hash', valueOr(buildInfo.buildhash ?? gitHash)],
             ['Docker image', valueOr(env.DASHDOT_IMAGE, 'none')],
             ['Node', valueOr(process.version)],
@@ -530,7 +530,7 @@ yargs(hideBin(process.argv))
           check(
             'warn',
             'This is the web server of the hardened setup, which cannot read the host.',
-            `Run \`${CLI} raw-data\` in the agent container to see what dash. collects.`,
+            `Run \`${CLI} raw-data\` in the agent container to see what Dashdot collects.`,
           ),
           '',
         ]);

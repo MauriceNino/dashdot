@@ -81,7 +81,7 @@ const prepareSocketPath = async (socketPath: string) => {
   }
   if (await isListening(socketPath)) {
     throw new Error(
-      `Another dash. agent is already listening on "${socketPath}"`,
+      `Another Dashdot agent is already listening on "${socketPath}"`,
     );
   }
   unlinkSync(socketPath);

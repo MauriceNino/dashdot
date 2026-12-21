@@ -137,7 +137,7 @@ const nodeJsonSchema = (node: ConfigNode, isId = false): JsonSchema => {
 const getConfigJsonSchema = (): JsonSchema => ({
   $schema: 'http://json-schema.org/draft-07/schema#',
   $id: CONFIG_JSON_SCHEMA_URL,
-  title: 'dash. configuration',
+  title: 'Dashdot configuration',
   ...nodeJsonSchema(CONFIG_SCHEMA),
 });
 

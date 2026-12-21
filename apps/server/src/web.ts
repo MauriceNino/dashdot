@@ -74,7 +74,7 @@ export const startWebServer = (
       res.status(503).send({
         error: agentConnected
           ? 'The data is not available yet'
-          : 'The dash. agent is not connected',
+          : 'The Dashdot agent is not connected',
       });
 
     router.get('/config', (_, res) => {

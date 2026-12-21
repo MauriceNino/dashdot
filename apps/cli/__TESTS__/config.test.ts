@@ -8,8 +8,8 @@ import { REDACTED } from '../src/redact';
 
 describe('Changed options', () => {
   it('lists only the options that differ from the defaults', () => {
-    const defaults = { server: { port: 3001, title: 'dash.' }, list: [1] };
-    const config = { server: { port: 3055, title: 'dash.' }, list: [1, 2] };
+    const defaults = { server: { port: 3001, title: 'Dashdot' }, list: [1] };
+    const config = { server: { port: 3055, title: 'Dashdot' }, list: [1, 2] };
 
     expect(getChangedOptions(defaults, config)).to.deep.equal([
       ['server.port', '3055'],

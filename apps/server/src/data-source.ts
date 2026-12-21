@@ -19,7 +19,7 @@ export type MetricSource<T = unknown> = {
 
 /**
  * Where the web server gets its data from: either collected by itself
- * (`local-source.ts`) or streamed from the dash. agent (`agent/client.ts`).
+ * (`local-source.ts`) or streamed from the Dashdot agent (`agent/client.ts`).
  */
 export type DataSource = {
   /** The config shown to the frontend, `undefined` while it is not known yet */

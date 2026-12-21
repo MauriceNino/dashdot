@@ -1,6 +1,6 @@
 ---
 title: Hardened Setup
-description: Run the data collection and the web server of dash. in separate containers
+description: Run the data collection and the web server of Dashdot in separate containers
 tags:
   - Installation
   - Security
@@ -11,7 +11,7 @@ In the default setup, a single container reads the data of the host and serves t
 everything, it needs `privileged: true` and `pid: host`, so a security issue in the web server (or one of
 its dependencies) would give an attacker full access to the host.
 
-The hardened setup splits dash. into two containers from the same image:
+The hardened setup splits Dashdot into two containers from the same image:
 
 - The **agent** collects the data with full access to the host. It has no port and streams its data
   over a Unix socket. It does not accept any input: a client that sends anything is disconnected.
@@ -83,7 +83,7 @@ The agent and the web server connect through the socket `/run/dashdot/agent.sock
 to it (mode `0666`), so the web server can run as any user. Who can reach it is decided by who can reach
 its path, in Docker the containers that mount the `dashdot-run` volume.
 
-Use the same version of dash. for both containers. The web server reconnects automatically when the
+Use the same version of Dashdot for both containers. The web server reconnects automatically when the
 agent restarts. Until then, the dashboard shows that it waits for the agent, and the API returns status `503`.
 
 ## Background collection
@@ -113,20 +113,20 @@ process adds about 75 MiB of RAM, mostly the base memory of Node.js.
 
 | Setup              | Process    | CPU (idle) | CPU (dashboard open) | RAM (idle) | RAM (dashboard open) |
 | ------------------ | ---------- | ---------- | -------------------- | ---------- | -------------------- |
-| Single container   | dash.      | 0.13 %     | 0.13 %               | 93.5 MiB   | 97.9 MiB             |
+| Single container   | Dashdot      | 0.13 %     | 0.13 %               | 93.5 MiB   | 97.9 MiB             |
 | Hardened           | agent      | 0.15 %     | 0.15 %               | 82.7 MiB   | 85.8 MiB             |
 | Hardened           | web server | 0.02 %     | 0.02 %               | 84.6 MiB   | 85.1 MiB             |
 | Hardened           | **total**  | 0.17 %     | 0.17 %               | 167.3 MiB  | 170.9 MiB            |
 
 Measured on an AMD Ryzen 7 9800X3D (8 cores, 16 threads) with Node.js 26, without Docker and with the
 default config, except the network widget (no speed tests). CPU is the share of a single core, averaged
-over 60 seconds, including the commands dash. runs to read the data. RAM is the average resident memory.
+over 60 seconds, including the commands Dashdot runs to read the data. RAM is the average resident memory.
 The difference in CPU between the setups is within the measuring accuracy. Expect higher CPU usage on
 slower hardware and with more widgets or drives, in both setups alike.
 
 ## Without Docker
 
-The same works with two processes on the host. Build dash. as described in [From Source](./from-source),
+The same works with two processes on the host. Build Dashdot as described in [From Source](./from-source),
 then start the agent as root, and the web server as an unprivileged user:
 
 ```bash

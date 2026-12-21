@@ -4,7 +4,7 @@ title: Configuration
 
 import { CpuIcon, SettingsIcon, HardDriveIcon, ServerIcon, MemoryStickIcon, NetworkIcon, GpuIcon } from 'lucide-react';
 
-dash. can be configured using a YAML config file and the `DASHDOT_CONFIG` environment variable.
+Dashdot can be configured using a YAML config file and the `DASHDOT_CONFIG` environment variable.
 If an option is set in multiple places, the following order applies (later ones take precedence):
 
 1. Default values
@@ -13,9 +13,9 @@ If an option is set in multiple places, the following order applies (later ones 
 
 ## Config file
 
-On the first startup, dash. creates a config file at `./config/dashdot.yaml` (relative to the working directory,
+On the first startup, Dashdot creates a config file at `./config/dashdot.yaml` (relative to the working directory,
 so `/app/config/dashdot.yaml` in Docker), which contains all available options with their default values.
-The options are described on the pages linked [below](#options). Edit the file and restart dash. to apply your
+The options are described on the pages linked [below](#options). Edit the file and restart Dashdot to apply your
 changes.
 
 When new options are added in an update, they are added to your config file automatically on startup,
@@ -74,11 +74,11 @@ the file:
 
 <Callout title="Invalid configuration" type="warn">
 If the config file or `DASHDOT_CONFIG` cannot be parsed, or contains an invalid value or an unknown option,
-dash. does not start and logs all errors instead.
+Dashdot does not start and logs all errors instead.
 </Callout>
 
 <Callout title="Note" type="info">
-If the config file is not writable (e.g. a read-only mount), dash. still starts, but logs a warning listing the
+If the config file is not writable (e.g. a read-only mount), Dashdot still starts, but logs a warning listing the
 changes to the file (e.g. missing options or detected devices) that could not be saved.
 </Callout>
 

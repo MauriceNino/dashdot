@@ -22,7 +22,7 @@ git clone https://github.com/MauriceNino/dashdot &&\
 After that, you might need to restart Visual Studio Code, because otherwise there
 can be some errors with Typescript.
 
-When you are done with all that, you can start dash. in one of these ways:
+When you are done with all that, you can start Dashdot in one of these ways:
 
 | Command                     | Where  | What                                                  |
 | --------------------------- | ------ | ----------------------------------------------------- |

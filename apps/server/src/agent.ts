@@ -6,7 +6,7 @@ import { createLocalSource } from './local-source';
 import { VERSION_FILE } from './version';
 
 /**
- * The dash. agent (`DASHDOT_ROLE=agent`): collects the data with full access
+ * The Dashdot agent (`DASHDOT_ROLE=agent`): collects the data with full access
  * to the host and streams it to the web server over a Unix socket, without
  * any port.
  */

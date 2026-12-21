@@ -78,7 +78,7 @@ const historySize = (config: Config, metric: Metric) =>
   metric === 'storage' ? 1 : config[metric].widget.shown_datapoints;
 
 /**
- * A data source fed by the dash. agent over its Unix socket. Keeps the
+ * A data source fed by the Dashdot agent over its Unix socket. Keeps the
  * history of each metric for the browsers, and reconnects when the connection
  * is lost (e.g. when the agent restarts).
  */
@@ -188,7 +188,7 @@ export class AgentClient implements DataSource {
           }
           if (message.protocol !== PROTOCOL_VERSION) {
             return fail(
-              `it uses protocol version ${message.protocol}, but this web server uses ${PROTOCOL_VERSION}. Use the same version of dash. for both.`,
+              `it uses protocol version ${message.protocol}, but this web server uses ${PROTOCOL_VERSION}. Use the same version of Dashdot for both.`,
             );
           }
           connected = true;

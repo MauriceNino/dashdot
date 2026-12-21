@@ -19,7 +19,7 @@ export function baseOptions(): BaseLayoutProps {
             width={20}
             height={20}
           />
-          <span>Dash.</span>
+          <span>Dashdot</span>
         </div>
       ),
     },

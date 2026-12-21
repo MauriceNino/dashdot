@@ -114,12 +114,12 @@ export const CONFIG_DOCS: Partial<Record<ConfigDocPath, ConfigNodeDocs>> = {
       {
         label: '`bottom_right`',
         image: '/img/version_bottom_right.png',
-        alt: 'Dash. version bottom right',
+        alt: 'Dashdot version bottom right',
       },
       {
         label: '`icon_hover`',
         image: '/img/version_server_hover.png',
-        alt: 'Dash. version on GitHub icon hover',
+        alt: 'Dashdot version on GitHub icon hover',
       },
     ],
   },
@@ -194,7 +194,7 @@ export const CONFIG_DOCS: Partial<Record<ConfigDocPath, ConfigNodeDocs>> = {
   storage: { title: 'Options' },
   'storage.widget': { title: 'Widget' },
   'storage.devices': {
-    details: `If this list is empty (on the first start, or after you removed all entries), dash. fills it (and
+    details: `If this list is empty (on the first start, or after you removed all entries), Dashdot fills it (and
 [\`storage.raids\`](#storageraids)) with all detected drives and writes them to the config file. Each drive gets
 a comment with its detected brand, type and size:
 
@@ -233,7 +233,7 @@ Drives that match the filters of [\`storage.auto_add_new_devices\`](#storageauto
   \`\`\``,
   },
   'storage.devices[].mounts': {
-    details: `By default (\`null\`), dash. detects the mounts of the drive on every update, so you only need to
+    details: `By default (\`null\`), Dashdot detects the mounts of the drive on every update, so you only need to
 set this if the detected usage is wrong (e.g. to count a bind mount, or to leave out a mount):
 
 \`\`\`yaml
@@ -241,7 +241,7 @@ set this if the detected usage is wrong (e.g. to count a bind mount, or to leave
   mounts: [/, /mnt/data]
 \`\`\`
 
-Each path must be a mount point exactly as dash. sees it. On startup, dash. logs all mounts it can see in the
+Each path must be a mount point exactly as Dashdot sees it. On startup, Dashdot logs all mounts it can see in the
 storage report, so copy the path from there:
 
 - In Docker with the default setup (privileged and \`pid: host\`), the mounts of the host are listed with their
@@ -320,7 +320,7 @@ The values can be passed in bit (\`"unit": "bit"\`, e.g. \`100000000\` for 100 M
   gpu: { title: 'Options' },
   'gpu.widget': { title: 'Widget' },
   'gpu.devices': {
-    details: `If this list is empty (on the first start, or after you removed all entries), dash. fills it with all
+    details: `If this list is empty (on the first start, or after you removed all entries), Dashdot fills it with all
 detected GPUs and writes them to the config file. Each GPU gets a comment with its detected brand and model:
 
 \`\`\`yaml

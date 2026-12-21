@@ -176,7 +176,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
         {config.os.host.show && host ? (
           <>
             <span className={cn(headingPartClasses, 'text-[1.5rem]')}>
-              dash.
+              Dashdot
             </span>
             <span className={cn(headingPartClasses, serverNameClasses)}>
               {host}
@@ -190,7 +190,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
               'mt-[18px] text-[3rem]',
             )}
           >
-            dash.
+            Dashdot
           </span>
         )}
       </ThemedText>
@@ -204,7 +204,7 @@ export const ServerWidget: FC<ServerWidgetProps> = ({ data, config }) => {
           os: { label: 'OS', value: os },
           arch: { label: 'Arch', value: arch },
           up_since: { label: 'Up since', value: uptimeStr },
-          dash_version: { label: 'Dash Version', value: data.dash_version },
+          dash_version: { label: 'Dashdot Version', value: data.dash_version },
         })}
         page={0}
         itemsPerPage={7}

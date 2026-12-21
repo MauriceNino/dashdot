@@ -1,9 +1,9 @@
 /*
- * What a dash. process runs, shared by the server and the CLI.
+ * What a Dashdot process runs, shared by the server and the CLI.
  */
 
 /**
- * The environment variable that sets what a dash. process runs:
+ * The environment variable that sets what a Dashdot process runs:
  * - `single` (default): collects and serves the data
  * - `agent`: the agent of the hardened setup, collects the data and streams it
  *   to the web server over a Unix socket

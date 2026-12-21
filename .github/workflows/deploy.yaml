@@ -87,8 +87,8 @@ jobs:
         mauricenino/dashdot
       set-meta-labels: true
       meta-labels: |
-        org.opencontainers.image.title="dash."
-        org.opencontainers.image.description="dash. - a modern server dashboard"
+        org.opencontainers.image.title="Dashdot"
+        org.opencontainers.image.description="Dashdot - a modern server dashboard"
         org.opencontainers.image.authors="MauriceNino <mauriceprivat98@gmail.com>"
         org.opencontainers.image.url=https://github.com/MauriceNino/dashdot
         org.opencontainers.image.source=https://github.com/MauriceNino/dashdot

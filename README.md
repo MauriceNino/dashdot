@@ -1,6 +1,6 @@
 <!-- markdownlint-disable -->
 <h1>
-  <img src=".github/images/banner_muted.png" alt="dash. - a modern server dashboard">
+  <img src=".github/images/banner_muted.png" alt="Dashdot - a modern server dashboard">
 </h1>
 
 <p align="center">
@@ -19,7 +19,7 @@
 <br/>
 
 <p align="center">
-  <b>dash.</b> (or <b>dashdot</b>) is a modern server dashboard,
+  <b>Dashdot</b> is a modern server dashboard,
   running on the latest tech, designed with glassmorphism in mind.
   It is intended to be used for smaller VPS and private servers.
 </p>
@@ -44,7 +44,7 @@
 
 <!-- markdownlint-enable -->
 
-**dash.** is a open-source project, so any contribution is highly appreciated.
+**Dashdot** is a open-source project, so any contribution is highly appreciated.
 If you are interested in further developing this project, have a look at the
 [Contributing.md](./.github/CONTRIBUTING.md).
 
@@ -82,7 +82,7 @@ docker container run -it \
   mauricenino/dashdot
 ```
 
-On the first start, dash. creates its config file at `./config/dashdot.yaml`,
+On the first start, Dashdot creates its config file at `./config/dashdot.yaml`,
 which you can edit to configure it.
 
 If you don't want the container that serves the dashboard to be privileged, use

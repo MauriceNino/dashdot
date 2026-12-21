@@ -1,7 +1,7 @@
 {
   "name": "dashdot",
   "version": "0.0.0",
-  "description": "dash. - a modern server dashboard",
+  "description": "Dashdot - a modern server dashboard",
   "license": "MIT",
   "private": true,
   "repository": "https://github.com/MauriceNino/dashdot",

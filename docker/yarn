@@ -5,5 +5,5 @@ if [ "$1" = "cli" ]; then
   shift
   exec cli "$@"
 fi
-echo "yarn is not installed in this image. Use \`cli\` to run the dash. CLI, e.g. \`cli info\`." >&2
+echo "yarn is not installed in this image. Use \`cli\` to run the Dashdot CLI, e.g. \`cli info\`." >&2
 exit 1

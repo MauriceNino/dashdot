@@ -40,7 +40,7 @@ RUN \
   fi
 
 # YARN #
-# Only for the stages that install the dependencies and build dash. The prod
+# Only for the stages that install the dependencies and build Dashdot. The prod
 # image runs the bundles with node directly and does not need yarn.
 FROM base AS yarn
 

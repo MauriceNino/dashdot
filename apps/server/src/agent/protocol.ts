@@ -4,7 +4,7 @@ import type { Config } from '@dashdot/config';
 import { isMetric, type Metric } from '../data-source';
 
 /**
- * The protocol between the dash. agent and the web server: newline-delimited
+ * The protocol between the Dashdot agent and the web server: newline-delimited
  * JSON, sent by the agent only. The web server sends nothing: any byte closes
  * the connection.
  */

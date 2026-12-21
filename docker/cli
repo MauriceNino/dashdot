@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the dash. CLI (e.g. `cli info`). Works in a read-only container
+# Runs the Dashdot CLI (e.g. `cli info`). Works in a read-only container
 # as any user. `exec` replaces this shell, so no extra process keeps running.
 cd /app || exit 1
 exec node /app/cli/dist/index.mjs "$@"

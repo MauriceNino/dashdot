@@ -284,7 +284,7 @@ export default function HomePage() {
               width={32}
               height={32}
             />
-            <span className="text-xl font-bold tracking-tight">Dash.</span>
+            <span className="text-xl font-bold tracking-tight">Dashdot</span>
           </div>
 
           <div

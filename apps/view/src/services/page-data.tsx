@@ -136,14 +136,14 @@ export const PageDataProvider: FC<{ children: ReactNode }> = ({ children }) => {
       },
       {
         condition: agentConnected === false,
-        text: 'Not connected to the dash. agent, retrying...',
+        text: 'Not connected to the Dashdot agent, retrying...',
       },
       {
         // Right after the agent (re)connected, its data follows shortly
         condition: !config,
         text:
           agentConnected === true
-            ? 'Waiting for the data of the dash. agent...'
+            ? 'Waiting for the data of the Dashdot agent...'
             : 'Invalid or incomplete static data loaded!',
       },
     ];

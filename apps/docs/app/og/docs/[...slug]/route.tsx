@@ -17,7 +17,7 @@ export async function GET(
     <DefaultImage
       title={page.data.title}
       description={page.data.description}
-      site="Dash."
+      site="Dashdot"
       primaryColor="oklab(0.557992 0.153961 -0.243355 / 0.5)"
     />,
     {

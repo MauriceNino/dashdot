@@ -215,7 +215,7 @@ export const banner = (lines: string[]) => {
   console.log(
     [
       '',
-      `  ${c.bold(c.magenta('dash.'))}  ${c.dim('a modern server dashboard')}`,
+      `  ${c.bold(c.magenta('Dashdot'))}  ${c.dim('a modern server dashboard')}`,
       ...lines.map((line) => `  ${line}`),
     ].join('\n'),
   );

@@ -113,7 +113,7 @@ export const stringifyConfigDocument = (doc: Document): string =>
 const HEADER = [
   ` yaml-language-server: $schema=${CONFIG_JSON_SCHEMA_URL}`,
   '',
-  ' Configuration of dash., containing all available options.',
+  ' Configuration of Dashdot, containing all available options.',
   ' Missing options are added with their default values on startup.',
   ' Docs: https://getdashdot.com/docs/configuration',
 ].join('\n');

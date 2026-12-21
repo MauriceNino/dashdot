@@ -1,6 +1,6 @@
-# dash. server
+# Dashdot server
 
-The backend of dash.: it collects the data of the host and serves it, together with the frontend
+The backend of Dashdot: it collects the data of the host and serves it, together with the frontend
 (`apps/view`), over HTTP and socket.io. For users, see the
 [installation docs](../docs/content/docs/installation).
 

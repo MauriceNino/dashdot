@@ -1,5 +1,5 @@
 /**
- * The single source of truth for all configuration options of dash.
+ * The single source of truth for all configuration options of Dashdot.
  *
  * Every option has a default value and a description. From this schema, the
  * following things are derived:
@@ -249,17 +249,17 @@ const DEFAULT_IGNORED_FS_TYPES = [
 
 const OVERRIDE_DESCRIPTION =
   'Overrides to manually set statically gathered data. This is useful if you ' +
-  'want to use dash. on a VPS or a system where the data cannot be gathered ' +
+  'want to use Dashdot on a VPS or a system where the data cannot be gathered ' +
   'automatically. Unset values (null) are gathered automatically.';
 
-export const CONFIG_SCHEMA = section('The configuration of dash.', {
-  server: section('General settings of the dash. server.', {
+export const CONFIG_SCHEMA = section('The configuration of Dashdot', {
+  server: section('General settings of the Dashdot server.', {
     port: number(
       'The port where the backend is running (the backend serves the frontend, so it is the same port for both).',
       3001,
     ),
     routing_path: string(
-      'The path where dash. is being served. This is useful if you want to run dash. behind a reverse proxy on a sub-path (e.g. `https://example.com/dashdot` would need a value of `/dashdot`).',
+      'The path where Dashdot is being served. This is useful if you want to run Dashdot behind a reverse proxy on a sub-path (e.g. `https://example.com/dashdot` would need a value of `/dashdot`).',
       '/',
     ),
     enable_integrations: boolean(
@@ -283,11 +283,11 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
     }),
     page_title: string(
       'A custom string to show in the browser page title.',
-      'dash.',
+      'Dashdot',
     ),
     show_dash_version: oneOf(
       ['icon_hover', 'bottom_right', 'none'],
-      'Where to show the version number of your dash. instance: on the bottom right of the page, on hover of the GitHub icon, or not at all.',
+      'Where to show the version number of your Dashdot instance: on the bottom right of the page, on hover of the GitHub icon, or not at all.',
       'icon_hover',
     ),
     color_scheme: oneOf(
@@ -308,7 +308,7 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
   os: section('Settings of the server (OS) widget.', {
     host: section('Settings of the host shown in the server widget.', {
       show: boolean(
-        'Show the host part in the server widget (e.g. `dash.` -> `dash.mauz.dev`).',
+        'Show the host part in the server widget (e.g. `Dashdot` -> `dash.mauz.dev`).',
         false,
       ),
       custom: optString(
@@ -373,7 +373,7 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
     ...devices({
       name: 'drive',
       idDescription:
-        'The device name of the drive (e.g. `sda`), as detected by dash.',
+        'The device name of the drive (e.g. `sda`), as detected by Dashdot',
       override: {
         brand: optString(
           'The brand of the drive (for virtual drives: the shown name).',
@@ -394,7 +394,7 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
       },
       extra: {
         virtual: boolean(
-          'Whether this is a virtual drive (e.g. a `fuse.mergerfs` pool), that is not detected by dash. Its size and usage are calculated from its `mounts`, which need to be set. Virtual drives are only shown in the storage split view, not in the pie chart or the drive list. Add them manually with an `id` of your choice.',
+          'Whether this is a virtual drive (e.g. a `fuse.mergerfs` pool), that is not detected by Dashdot. Its size and usage are calculated from its `mounts`, which need to be set. Virtual drives are only shown in the storage split view, not in the pie chart or the drive list. Add them manually with an `id` of your choice.',
           false,
         ),
         raid: optString(
@@ -408,7 +408,7 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
         ' Each drive can be part of a RAID (see `storage.raids`) and can have a list of mounts that count towards its usage.',
     }),
     raids: collection(
-      'The RAIDs that drives can be part of (see `storage.devices[].raid`). Filled with the detected RAIDs together with `storage.devices`. You can also add RAIDs that dash. does not detect, with an `id` of your choice.',
+      'The RAIDs that drives can be part of (see `storage.devices[].raid`). Filled with the detected RAIDs together with `storage.devices`. You can also add RAIDs that Dashdot does not detect, with an `id` of your choice.',
       section('A single RAID.', {
         id: string(
           'The id of the RAID (e.g. its device name `md0`), referenced by `storage.devices[].raid`.',
@@ -474,7 +474,7 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
 
   network: section('Settings of the network widget.', {
     use_interface: optString(
-      'The name of the network interface to use, if dash. detects the wrong default interface.',
+      'The name of the network interface to use, if Dashdot detects the wrong default interface.',
     ),
     speed_as_bytes: boolean(
       'Show the upload and download speed in bytes (e.g. Megabytes per second) instead of bits (e.g. Megabit per second).',
@@ -486,7 +486,7 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
         false,
       ),
       from_path: optString(
-        'A local file path from where dash. reads its speed test results, instead of running speed tests. In Docker, mount the file into the container (e.g. `-v /path/to/result.json:/app/speedtest_result:ro`) and use the path inside the container.',
+        'A local file path from where Dashdot reads its speed test results, instead of running speed tests. In Docker, mount the file into the container (e.g. `-v /path/to/result.json:/app/speedtest_result:ro`) and use the path inside the container.',
       ),
       interval: number(
         'At which interval the network speed test is rerun (in minutes).',
@@ -532,7 +532,7 @@ export const CONFIG_SCHEMA = section('The configuration of dash.', {
       ...devices({
         name: 'GPU',
         idDescription:
-          'The id of the GPU, as detected by dash. (its PCI bus address, or its index if that is not available).',
+          'The id of the GPU, as detected by Dashdot (its PCI bus address, or its index if that is not available).',
         override: {
           brand: optString('The brand of the GPU.'),
           model: optString('The model of the GPU.'),
