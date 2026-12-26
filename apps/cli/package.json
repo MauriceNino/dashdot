@@ -20,7 +20,7 @@
     "@types/node": "26.6.12",
     "@types/yargs": "17.0.35",
     "esbuild": "0.28.2",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "^8.4.2",
     "vitest": "5.1.2"
   }
