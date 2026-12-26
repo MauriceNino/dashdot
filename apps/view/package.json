@@ -19,13 +19,13 @@
     "antd": "6.7.4",
     "clsx": "2.1.1",
     "motion": "15.0.3",
-    "parse-domain": "8.4.2",
+    "parse-domain": "8.5.0",
     "punycode": "2.3.1",
     "qs": "6.17.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-is": "19.3.1",
-    "react-spinners": "0.17.1",
+    "react-spinners": "0.18.0",
     "recharts": "3.11.3",
     "simplebar-react": "3.3.2",
     "socket.io-client": "4.8.4",
@@ -44,7 +44,7 @@
     "@types/store": "^2",
     "@types/throttle-debounce": "^5",
     "@vitejs/plugin-react": "^6.3.1",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "^8.4.2"
   }
 }
