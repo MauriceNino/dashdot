@@ -41,6 +41,10 @@ const getDiskParts = (
         : isDeviceOrPartition(name, diskBlock.name)),
   );
 
+// On macOS, only the block devices are reported with the `/dev/` prefix
+const stripDevPrefix = (device?: string) => device?.replace(/^\/dev\//, '');
+
+// Disks are not matched by their model, as multiple disks can share the same one
 const getNativeDisk = (
   disks: DiskLayoutData[],
   block: FsBlockDevicesData,
@@ -52,8 +56,7 @@ const getNativeDisk = (
 } =>
   disks.find(
     (d) =>
-      d.device === block.device ||
-      (block.model !== '' && d.name === block.model),
+      d.device && stripDevPrefix(d.device) === stripDevPrefix(block.device),
   ) ?? {
     vendor: block.name,
     size: block.size,

@@ -6,6 +6,7 @@ import {
   buildStorageLayout,
   calculateRaidSize,
   getDetectedStorage,
+  getDiskSizes,
   mapToStorageLayout,
   toDetectedEntries,
 } from '../src/data/storage/static';
@@ -140,6 +141,75 @@ describe('Static Info', () => {
     it('Test Case 26', () => {
       const output = mapToStorageLayout(false, ...toStorageInp(TEST_CASE_26));
       expect(output).to.deep.equal(TEST_CASE_26.layout);
+    });
+
+    // https://github.com/MauriceNino/dashdot/issues/1471
+    describe('drives with the same model', () => {
+      const GIB = 1024 ** 3;
+      const model = 'QEMU HARDDISK';
+      const sameModelInput = () => {
+        const drives = [
+          { name: 'sda', size: 60 * GIB },
+          { name: 'sdb', size: 600 * GIB },
+        ];
+        return [
+          drives.map(({ name, size }) => ({
+            device: `/dev/${name}`,
+            name: model,
+            vendor: 'QEMU',
+            type: 'HD',
+            size,
+          })) as TestCase['disks'],
+          drives.map(({ name, size }) => ({
+            device: `/dev/${name}`,
+            name,
+            model,
+            type: 'disk',
+            physical: 'HDD',
+            size,
+          })) as TestCase['blocks'],
+        ] as const;
+      };
+      const expected = [
+        {
+          size: 60 * GIB,
+          disks: [{ device: 'sda', brand: 'QEMU', type: 'HD' }],
+        },
+        {
+          size: 600 * GIB,
+          disks: [{ device: 'sdb', brand: 'QEMU', type: 'HD' }],
+        },
+      ];
+
+      it('keeps the size of each drive', () => {
+        const output = mapToStorageLayout(false, ...sameModelInput());
+        expect(output).to.deep.equal(expected);
+      });
+
+      it('matches drives that are reported without the /dev/ prefix (macOS)', () => {
+        const [disks, blocks] = sameModelInput();
+        const output = mapToStorageLayout(
+          false,
+          disks.map((d) => ({ ...d, device: d.device.replace('/dev/', '') })),
+          blocks,
+        );
+        expect(output).to.deep.equal(expected);
+      });
+
+      it('uses the size of the drive itself if it is not in the disk layout', () => {
+        const [disks, blocks] = sameModelInput();
+        const output = mapToStorageLayout(false, disks.slice(0, 1), blocks);
+        expect(output.map(({ size }) => size)).to.deep.equal([
+          60 * GIB,
+          600 * GIB,
+        ]);
+      });
+
+      it('detects the size of each drive (Test Case 19)', () => {
+        const sizes = getDiskSizes(false, ...toStorageInp(TEST_CASE_19));
+        expect(sizes.sdb).to.equal(480103981056);
+        expect(sizes.sdd).to.equal(960197124096);
+      });
     });
   });
 

@@ -2532,7 +2532,7 @@ export const TEST_CASE_19 = {
       disks: [{ device: 'sdc', brand: 'Samsung', type: 'SSD' }],
     },
     {
-      size: 480103981056,
+      size: 960197124096,
       disks: [{ device: 'sdd', brand: 'Kingston Technology', type: 'SSD' }],
     },
     {
@@ -2565,7 +2565,7 @@ export const TEST_CASE_19 = {
     },
   ],
   output: [
-    129281941504, 463235125248, 6725234688, 11665897328640, -1, 7387794038784,
+    129281941504, 463235125248, 7195127808, 11665897328640, -1, 7387794038784,
     3932021096448, 2528710115328, 3757356335104, 3790988312576,
   ],
 } as any as TestCase;
