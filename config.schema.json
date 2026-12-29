@@ -1,14 +1,14 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://getdashdot.com/config.schema.json",
-  "title": "dash. configuration",
+  "title": "Dashdot configuration",
   "type": "object",
-  "description": "The configuration of dash.",
+  "description": "The configuration of Dashdot",
   "additionalProperties": false,
   "properties": {
     "server": {
       "type": "object",
-      "description": "General settings of the dash. server.",
+      "description": "General settings of the Dashdot server.",
       "additionalProperties": false,
       "properties": {
         "port": {
@@ -17,7 +17,7 @@
           "type": "number"
         },
         "routing_path": {
-          "description": "The path where dash. is being served. This is useful if you want to run dash. behind a reverse proxy on a sub-path (e.g. `https://example.com/dashdot` would need a value of `/dashdot`).",
+          "description": "The path where Dashdot is being served. This is useful if you want to run Dashdot behind a reverse proxy on a sub-path (e.g. `https://example.com/dashdot` would need a value of `/dashdot`).",
           "default": "/",
           "type": "string"
         },
@@ -73,11 +73,11 @@
         },
         "page_title": {
           "description": "A custom string to show in the browser page title.",
-          "default": "dash.",
+          "default": "Dashdot",
           "type": "string"
         },
         "show_dash_version": {
-          "description": "Where to show the version number of your dash. instance: on the bottom right of the page, on hover of the GitHub icon, or not at all.",
+          "description": "Where to show the version number of your Dashdot instance: on the bottom right of the page, on hover of the GitHub icon, or not at all.",
           "default": "icon_hover",
           "type": "string",
           "enum": [
@@ -119,7 +119,7 @@
           "additionalProperties": false,
           "properties": {
             "show": {
-              "description": "Show the host part in the server widget (e.g. `dash.` -> `dash.mauz.dev`).",
+              "description": "Show the host part in the server widget (e.g. `Dashdot` -> `dash.mauz.dev`).",
               "default": false,
               "type": "boolean"
             },
@@ -160,7 +160,7 @@
         },
         "override": {
           "type": "object",
-          "description": "Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
+          "description": "Overrides to manually set statically gathered data. This is useful if you want to use Dashdot on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
           "additionalProperties": false,
           "properties": {
             "os": {
@@ -267,7 +267,7 @@
         },
         "override": {
           "type": "object",
-          "description": "Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
+          "description": "Overrides to manually set statically gathered data. This is useful if you want to use Dashdot on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
           "additionalProperties": false,
           "properties": {
             "brand": {
@@ -393,7 +393,7 @@
             "additionalProperties": false,
             "properties": {
               "id": {
-                "description": "The device name of the drive (e.g. `sda`), as detected by dash.",
+                "description": "The device name of the drive (e.g. `sda`), as detected by Dashdot",
                 "type": "string"
               },
               "enabled": {
@@ -402,7 +402,7 @@
                 "type": "boolean"
               },
               "virtual": {
-                "description": "Whether this is a virtual drive (e.g. a `fuse.mergerfs` pool), that is not detected by dash. Its size and usage are calculated from its `mounts`, which need to be set. Virtual drives are only shown in the storage split view, not in the pie chart or the drive list. Add them manually with an `id` of your choice.",
+                "description": "Whether this is a virtual drive (e.g. a `fuse.mergerfs` pool), that is not detected by Dashdot. Its size and usage are calculated from its `mounts`, which need to be set. Virtual drives are only shown in the storage split view, not in the pie chart or the drive list. Add them manually with an `id` of your choice.",
                 "default": false,
                 "type": "boolean"
               },
@@ -464,7 +464,7 @@
         },
         "raids": {
           "type": "array",
-          "description": "The RAIDs that drives can be part of (see `storage.devices[].raid`). Filled with the detected RAIDs together with `storage.devices`. You can also add RAIDs that dash. does not detect, with an `id` of your choice.",
+          "description": "The RAIDs that drives can be part of (see `storage.devices[].raid`). Filled with the detected RAIDs together with `storage.devices`. You can also add RAIDs that Dashdot does not detect, with an `id` of your choice.",
           "default": [],
           "items": {
             "type": "object",
@@ -607,7 +607,7 @@
         },
         "override": {
           "type": "object",
-          "description": "Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
+          "description": "Overrides to manually set statically gathered data. This is useful if you want to use Dashdot on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
           "additionalProperties": false,
           "properties": {
             "brand": {
@@ -679,7 +679,7 @@
       "additionalProperties": false,
       "properties": {
         "use_interface": {
-          "description": "The name of the network interface to use, if dash. detects the wrong default interface.",
+          "description": "The name of the network interface to use, if Dashdot detects the wrong default interface.",
           "default": null,
           "type": [
             "string",
@@ -702,7 +702,7 @@
               "type": "boolean"
             },
             "from_path": {
-              "description": "A local file path from where dash. reads its speed test results, instead of running speed tests. In Docker, mount the file into the container (e.g. `-v /path/to/result.json:/app/speedtest_result:ro`) and use the path inside the container.",
+              "description": "A local file path from where Dashdot reads its speed test results, instead of running speed tests. In Docker, mount the file into the container (e.g. `-v /path/to/result.json:/app/speedtest_result:ro`) and use the path inside the container.",
               "default": null,
               "type": [
                 "string",
@@ -755,7 +755,7 @@
         },
         "override": {
           "type": "object",
-          "description": "Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
+          "description": "Overrides to manually set statically gathered data. This is useful if you want to use Dashdot on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.",
           "additionalProperties": false,
           "properties": {
             "type": {
@@ -872,7 +872,7 @@
             "additionalProperties": false,
             "properties": {
               "id": {
-                "description": "The id of the GPU, as detected by dash. (its PCI bus address, or its index if that is not available).",
+                "description": "The id of the GPU, as detected by Dashdot (its PCI bus address, or its index if that is not available).",
                 "type": "string"
               },
               "enabled": {

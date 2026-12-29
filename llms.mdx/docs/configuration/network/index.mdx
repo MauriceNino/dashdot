@@ -6,7 +6,7 @@ Settings of the network widget.
 
 ### `network.use_interface` [#networkuse_interface]
 
-The name of the network interface to use, if dash. detects the wrong default interface.
+The name of the network interface to use, if Dashdot detects the wrong default interface.
 
 - type: `string | null`
 - default: `null`
@@ -44,7 +44,7 @@ Use the newer and more accurate `speedtest` tool from Ookla, instead of the old 
 
 ### `network.speed_test.from_path` [#networkspeed_testfrom_path]
 
-A local file path from where dash. reads its speed test results, instead of running speed tests. In Docker, mount the file into the container (e.g. `-v /path/to/result.json:/app/speedtest_result:ro`) and use the path inside the container.
+A local file path from where Dashdot reads its speed test results, instead of running speed tests. In Docker, mount the file into the container (e.g. `-v /path/to/result.json:/app/speedtest_result:ro`) and use the path inside the container.
 
 This is also useful if you want to disable speed tests, as you can just pass a maximum value for your
 network graphs and then disable the `speed_up` and `speed_down` labels in your network widget.
@@ -82,7 +82,7 @@ At which interval the network speed test is rerun, as a cron string (e.g. `0 0 *
 
 ## Overrides [#overrides]
 
-Overrides to manually set statically gathered data. This is useful if you want to use dash. on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.
+Overrides to manually set statically gathered data. This is useful if you want to use Dashdot on a VPS or a system where the data cannot be gathered automatically. Unset values (null) are gathered automatically.
 
 ### `network.override.type` [#networkoverridetype]
 

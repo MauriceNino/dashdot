@@ -22,17 +22,17 @@ The available items are: `os`, `cpu`, `storage`, `ram`, `network`, `gpu`.
 A custom string to show in the browser page title.
 
 - type: `string`
-- default: `dash.`
+- default: `Dashdot`
 
 ### `general.show_dash_version` [#generalshow_dash_version]
 
-Where to show the version number of your dash. instance: on the bottom right of the page, on hover of the GitHub icon, or not at all.
+Where to show the version number of your Dashdot instance: on the bottom right of the page, on hover of the GitHub icon, or not at all.
 
 The available options are: `icon_hover`, `bottom_right`, `none`.
 
 | `bottom_right` | `icon_hover` |
 | --- | --- |
-| ![Dash. version bottom right](/img/version_bottom_right.png) | ![Dash. version on GitHub icon hover](/img/version_server_hover.png) |
+| ![Dashdot version bottom right](/img/version_bottom_right.png) | ![Dashdot version on GitHub icon hover](/img/version_server_hover.png) |
 
 - type: `'icon_hover' | 'bottom_right' | 'none'`
 - default: `icon_hover`
@@ -70,7 +70,7 @@ Always show the current percentage of each graph in the top-left corner. Without
 
 ## Server [#server]
 
-General settings of the dash. server.
+General settings of the Dashdot server.
 
 ### `server.port` [#serverport]
 
@@ -81,7 +81,7 @@ The port where the backend is running (the backend serves the frontend, so it is
 
 ### `server.routing_path` [#serverrouting_path]
 
-The path where dash. is being served. This is useful if you want to run dash. behind a reverse proxy on a sub-path (e.g. `https://example.com/dashdot` would need a value of `/dashdot`).
+The path where Dashdot is being served. This is useful if you want to run Dashdot behind a reverse proxy on a sub-path (e.g. `https://example.com/dashdot` would need a value of `/dashdot`).
 
 - type: `string`
 - default: `/`

@@ -9,13 +9,13 @@
 - [Server](/docs/configuration/server): undefined
 - [Storage](/docs/configuration/storage): undefined
 - [FAQ](/docs/faq): Frequently Asked Questions and Support
-- [Documentation](/docs): The official documentation for dash.
-- [Docker-Compose](/docs/installation/docker-compose): How to install and configure dash. using docker-compose
-- [Docker](/docs/installation/docker): How to install and configure dash. using docker
-- [From Source](/docs/installation/from-source): How to install and configure dash. from source
-- [Hardened Setup](/docs/installation/hardened): Run the data collection and the web server of dash. in separate containers
+- [Documentation](/docs): The official documentation for Dashdot.
+- [Docker-Compose](/docs/installation/docker-compose): How to install and configure Dashdot using docker-compose
+- [Docker](/docs/installation/docker): How to install and configure Dashdot using docker
+- [From Source](/docs/installation/from-source): How to install and configure Dashdot from source
+- [Hardened Setup](/docs/installation/hardened): Run the data collection and the web server of Dashdot in separate containers
 - [Helm Chart](/docs/installation/helm): How to install dashdot using helm chart
 - [Installation](/docs/installation): undefined
-- [API Endpoints](/docs/integration/api): Query information about the dash. installation
+- [API Endpoints](/docs/integration/api): Query information about the Dashdot installation
 - [Integrations](/docs/integration): undefined
-- [Widgets](/docs/integration/widgets): Show dash. graphs on your page
+- [Widgets](/docs/integration/widgets): Show Dashdot graphs on your page

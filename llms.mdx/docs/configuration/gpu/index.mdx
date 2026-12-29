@@ -13,7 +13,7 @@ Settings of the GPU widget. To show it, enable `gpu` in `general.widgets` (and u
 
 The GPUs shown in the widget, in the order they are shown. This list is filled with all detected GPUs if it is empty, using the filters of `auto_add_new_devices`. Set `enabled: false` to hide a GPU (removing its entry only works while `auto_add_new_devices.enabled` is disabled, as it is added again otherwise), and use `override` to manually set its data (null values are gathered automatically).
 
-If this list is empty (on the first start, or after you removed all entries), dash. fills it with all
+If this list is empty (on the first start, or after you removed all entries), Dashdot fills it with all
 detected GPUs and writes them to the config file. Each GPU gets a comment with its detected brand and model:
 
 ```yaml
@@ -40,7 +40,7 @@ GPUs that do not match the filters of [`gpu.auto_add_new_devices`](#gpuauto_add_
 
 #### `gpu.devices[].id` [#gpudevicesid]
 
-The id of the GPU, as detected by dash. (its PCI bus address, or its index if that is not available).
+The id of the GPU, as detected by Dashdot (its PCI bus address, or its index if that is not available).
 
 - type: `string`
 - default: detected
