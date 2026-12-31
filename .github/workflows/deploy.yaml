@@ -171,15 +171,22 @@ jobs:
           git config user.name $GIT_AUTHOR_NAME
           yarn turbo run @dashdot/docs#deploy
 
-  # Update deployment on rex: `dev` for main, `latest` for stable releases
-  rex:
-    name: Deploy to rex
+  # Tells Komodo to pull the new `dev` and `latest` images. The call only starts the
+  # deployment, so a failed one shows up in Komodo, not here.
+  komodo:
+    name: Deploy to Komodo
     needs: image
     if: github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-'))
     runs-on: ubuntu-latest
-    permissions: {} # only calls the rex endpoint
+    permissions: {} # only calls the webhook
     steps:
       - env:
-          IMAGE: mauricenino/dashdot:${{ github.ref == 'refs/heads/main' && 'dev' || 'latest' }}
-          REX_TOKEN: ${{ secrets.REX_TOKEN }}
-        run: curl --get --data-urlencode "service=dashdot" --data-urlencode "image=$IMAGE" --data-urlencode "secret=$REX_TOKEN" https://rex.mauz.dev/deploy
+          SECRET: ${{ secrets.KOMODO_WEBHOOK_SECRET }}
+        run: |
+          # The branch is that of the server configuration repository, not this one.
+          body='{"ref":"refs/heads/main"}'
+          signature=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $NF}')
+          curl --fail-with-body -sS https://komodo.mauz.dev/listener/github/stack/dashdot/deploy \
+            -H 'content-type: application/json' \
+            -H "x-hub-signature-256: sha256=$signature" \
+            -d "$body"
